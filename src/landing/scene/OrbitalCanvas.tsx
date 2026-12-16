@@ -48,14 +48,15 @@ export default function OrbitalCanvas({ mode = 'desktop' }: { mode?: 'desktop' |
           <color attach="background" args={['#050505']} />
 
           <Suspense fallback={null}>
-            {/* Commercial watch & jewellery studio softboxes + platinum strip reflections */}
+            {/* Commercial watch & jewellery studio softboxes + front fill bounce cards */}
             <Environment resolution={256} frames={1}>
+              <Lightformer form="rect" intensity={0.85} color="#e6ebf2" position={[0, 0.8, 7.5]} scale={[14, 10, 1]} />
               <Lightformer form="rect" intensity={1.85} color="#f5f1e8" position={[0, 7.5, 1.5]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 4, 1]} />
-              <Lightformer form="rect" intensity={2.6} color="#f2f6fc" position={[1.5, 3.2, 5.5]} rotation={[0.35, -0.25, 0]} scale={[11, 0.9, 1]} />
+              <Lightformer form="rect" intensity={2.4} color="#f2f6fc" position={[1.5, 3.2, 5.5]} rotation={[0.35, -0.25, 0]} scale={[11, 1.2, 1]} />
               <Lightformer form="rect" intensity={1.65} color="#eef2f8" position={[-7, 3.5, 3.5]} rotation={[0, Math.PI / 3, 0]} scale={[6, 4.5, 1]} />
               <Lightformer form="rect" intensity={1.45} color="#d6e0ee" position={[6.5, 2.2, -3.5]} rotation={[0, -Math.PI * 0.72, 0]} scale={[5.5, 2.2, 1]} />
-              <Lightformer form="rect" intensity={2.1} color="#ffd078" position={[5.5, -2.0, 4.0]} rotation={[-0.3, -Math.PI / 3, 0]} scale={[4.5, 2.8, 1]} />
-              <Lightformer form="rect" intensity={1.6} color="#ffca68" position={[-5.5, -1.8, 3.8]} rotation={[-0.3, Math.PI / 3, 0]} scale={[4.0, 2.5, 1]} />
+              <Lightformer form="rect" intensity={2.1} color="#ffd682" position={[4.5, -1.6, 5.5]} rotation={[-0.25, -0.45, 0]} scale={[5.5, 3.2, 1]} />
+              <Lightformer form="rect" intensity={1.7} color="#ffcf70" position={[-4.5, -1.5, 5.2]} rotation={[-0.25, 0.45, 0]} scale={[5.0, 3.0, 1]} />
             </Environment>
 
             <FinancialStudioScene isMobile={isMobile} reducedMotion={reduced} />

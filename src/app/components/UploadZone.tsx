@@ -22,10 +22,10 @@ const SAMPLE_FILES: Record<
     size: 184_320,
     headers: ['Invoice #', 'Vendor', 'Due Date', 'Amount'],
     rows: [
-      ['INV-26-04438', 'Northwind Logistics', '2026-12-10', '$14,820.00'],
-      ['INV-26-04439', 'Halcyon Cloud Services', '2026-12-12', '$9,410.50'],
-      ['INV-26-04440', 'Atlas Legal LLP', '2026-12-14', '$22,150.00'],
-      ['INV-26-04440-R', 'Atlas Legal LLP', '2026-12-21', '$22,150.00'],
+      ['INV-26-04438', 'Northwind Logistics', '2026-12-10', '₹1,48,200.00'],
+      ['INV-26-04439', 'Halcyon Cloud Services', '2026-12-12', '₹94,105.00'],
+      ['INV-26-04440', 'Atlas Legal LLP', '2026-12-14', '₹2,21,500.00'],
+      ['INV-26-04440-R', 'Atlas Legal LLP', '2026-12-21', '₹2,21,500.00'],
     ],
   },
   statement: {
@@ -33,10 +33,10 @@ const SAMPLE_FILES: Record<
     size: 142_910,
     headers: ['Reference', 'Date', 'Descriptor', 'Amount'],
     rows: [
-      ['FT26344K9P2', '2026-12-10', 'ACH DEBIT NORTHWIND LOGIST INV 04438', '$14,820.00'],
-      ['FT26346M4W8', '2026-12-12', 'WIRE OUT HALCYON CLOUD INV 04439', '$9,385.50'],
-      ['FT26347R2X1', '2026-12-13', 'ACH DEBIT PIONEER STAFF', '$6,240.00'],
-      ['FT26348P7N5', '2026-12-14', 'ACH DEBIT ATLAS LEGAL LLP INV 04440', '$22,150.00'],
+      ['FT26344K9P2', '2026-12-10', 'NEFT DEBIT NORTHWIND LOGIST INV 04438', '₹1,48,200.00'],
+      ['FT26346M4W8', '2026-12-12', 'WIRE OUT HALCYON CLOUD INV 04439', '₹93,855.00'],
+      ['FT26347R2X1', '2026-12-13', 'NEFT DEBIT PIONEER STAFF', '₹62,400.00'],
+      ['FT26348P7N5', '2026-12-14', 'NEFT DEBIT ATLAS LEGAL LLP INV 04440', '₹2,21,500.00'],
     ],
   },
 }

@@ -4,7 +4,7 @@
 
 ORBIS is a frontend-only digital finance experience and interactive reconciliation workspace. It pairs an editorial, scroll-choreographed 3D landing experience with a tactile, light-mode financial operations dashboard built on deterministic local mock data.
 
-> **Scope Notice:** This repository is strictly a **frontend-only** implementation. All invoices, bank transactions, reconciliation matches, and exception explanations are simulated locally in-browser with no backend, API, database, or authentication.
+> **Scope Notice:** This repository is strictly a **frontend-only** implementation. All invoices, bank transactions, reconciliation matches, and exception explanations are simulated locally in-browser in Indian Rupees (`₹ INR`) with no backend, API, database, or authentication.
 
 ---
 

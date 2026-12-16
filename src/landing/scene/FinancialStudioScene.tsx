@@ -409,8 +409,8 @@ export function FinancialStudioScene({
               metalness={1.0}
               roughness={1.0}
               envMapIntensity={1.05}
-              clearcoat={0.12}
-              clearcoatRoughness={0.32}
+              clearcoat={0.04}
+              clearcoatRoughness={0.38}
             />
           </mesh>
           <mesh geometry={cardFaceGeo} position={[0, 0, -CARD_FACE_Z]} rotation={[0, Math.PI, 0]}>
@@ -423,8 +423,8 @@ export function FinancialStudioScene({
               metalness={1.0}
               roughness={1.0}
               envMapIntensity={1.05}
-              clearcoat={0.10}
-              clearcoatRoughness={0.34}
+              clearcoat={0.04}
+              clearcoatRoughness={0.40}
             />
           </mesh>
         </group>

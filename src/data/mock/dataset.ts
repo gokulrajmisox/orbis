@@ -79,10 +79,10 @@ export const vendors: Vendor[] = [
 }))
 
 const vendorBase: Record<string, number> = {}
-vendors.forEach((v) => (vendorBase[v.id] = between(900, 38000)))
+vendors.forEach((v) => (vendorBase[v.id] = between(18000, 760000)))
 
 const LINE_ITEMS: Record<string, string[]> = {
-  Freight: ['Linehaul — Chicago to Newark', 'Fuel surcharge', 'Liftgate service', 'Pallet storage (weekly)'],
+  Freight: ['Linehaul — Mumbai to Delhi', 'Fuel surcharge', 'Liftgate service', 'Pallet storage (weekly)'],
   Infrastructure: ['Compute — reserved instances', 'Object storage', 'Egress bandwidth', 'Support plan — business'],
   Office: ['Ergonomic chairs', 'Paper & consumables', 'Monitor arms', 'Breakroom supplies'],
   'Professional services': ['Advisory hours', 'Contract review', 'Filing & disbursements', 'Design development phase'],
@@ -142,7 +142,7 @@ const N = 340
 function pushTx(t: Omit<Transaction, 'id' | 'currency' | 'account'>) {
   const tx: Transaction = {
     id: `TX-${String(++txSeq).padStart(5, '0')}`,
-    currency: 'USD',
+    currency: 'INR',
     account: pick(['Operating ••4821', 'Operating ••4821', 'Payables ••0937']),
     ...t,
   }
@@ -167,7 +167,7 @@ for (let i = 0; i < N; i++) {
     issueDate,
     dueDate,
     amount,
-    currency: 'USD',
+    currency: 'INR',
     status: 'open',
     terms: v.terms,
     poNumber: `PO-${int(30000, 39999)}`,
@@ -204,7 +204,7 @@ for (let i = 0; i < N; i++) {
     if (v.terms.startsWith('2/10')) kind = 'discount'
     let paid = amount
     if (kind === 'discount') paid = cents(amount * 0.98)
-    if (kind === 'fee') paid = cents(amount - pick([15, 25, 35, 45]))
+    if (kind === 'fee') paid = cents(amount - pick([250, 350, 500, 750]))
     if (kind === 'fx') paid = cents(amount * between(0.983, 0.996))
     if (kind === 'partial') paid = cents(amount * pick([0.5, 0.6, 0.75]))
     const date = addDays(dueDate, int(-5, 4))
@@ -236,22 +236,22 @@ for (let i = 0; i < N; i++) {
 
 /* unmatched bank lines — no corresponding invoice */
 const UNMATCHED: Array<[string, string, 'debit' | 'credit', number]> = [
-  ['CARD 4821 AMZN MKTP US*2K4', 'Amazon Marketplace', 'debit', 418.37],
-  ['WIRE IN REF 77810 ORIG UNKNOWN', 'Unknown originator', 'credit', 12500],
-  ['ACH DEBIT PIONEER STAFF', 'Pioneer Staffing', 'debit', 6240],
-  ['REFUND NORTHWIND LOGIST', 'Northwind Logistics', 'credit', 860.4],
-  ['CARD 4821 FIGMA INC', 'Figma', 'debit', 1350],
-  ['ACH DEBIT IRS USATAXPYMT', 'IRS', 'debit', 18422.11],
-  ['WIRE OUT HALCYON CLOUD', 'Halcyon Cloud Services', 'debit', 9870],
-  ['CHK 10482 DEPOSITED', 'Check deposit', 'credit', 3200],
-  ['ACH DEBIT BRIGHTLN MDA', 'Brightline Media', 'debit', 4475.5],
-  ['CARD 4821 UNITED AIRLINES', 'United Airlines', 'debit', 1288.2],
-  ['ACH CCD SABLE ANALYTICS', 'Sable Analytics', 'debit', 2999],
-  ['SERVICE FEE ANALYSIS', 'Bank', 'debit', 186.5],
-  ['WIRE IN ACME RETAIL GRP', 'Acme Retail Group', 'credit', 27450],
-  ['ACH DEBIT GRANITE PAYROLL', 'Granite Payroll', 'debit', 48210.66],
-  ['CARD 4821 ZOOM.US', 'Zoom', 'debit', 799.9],
-  ['ACH DEBIT TIDEWATER FRT', 'Tidewater Freight', 'debit', 3312.75],
+  ['CARD 4821 AMZN BUS IN*2K4', 'Amazon Marketplace', 'debit', 18420.5],
+  ['WIRE IN REF 77810 ORIG UNKNOWN', 'Unknown originator', 'credit', 250000],
+  ['NEFT DEBIT PIONEER STAFF', 'Pioneer Staffing', 'debit', 124800],
+  ['REFUND NORTHWIND LOGIST', 'Northwind Logistics', 'credit', 17208],
+  ['CARD 4821 FIGMA INC', 'Figma', 'debit', 27000],
+  ['RTGS DEBIT TAX CHALLAN', 'GST Portal', 'debit', 368440],
+  ['WIRE OUT HALCYON CLOUD', 'Halcyon Cloud Services', 'debit', 197400],
+  ['CHK 10482 DEPOSITED', 'Cheque deposit', 'credit', 64000],
+  ['NEFT DEBIT BRIGHTLN MDA', 'Brightline Media', 'debit', 89510],
+  ['CARD 4821 INDIGO CORPRTE', 'IndiGo Corporate', 'debit', 25764],
+  ['ACH DEBIT SABLE ANALYTICS', 'Sable Analytics', 'debit', 59980],
+  ['SERVICE FEE ANALYSIS', 'Bank', 'debit', 1850],
+  ['WIRE IN ACME RETAIL GRP', 'Acme Retail Group', 'credit', 549000],
+  ['NEFT DEBIT GRANITE PAYROLL', 'Granite Payroll', 'debit', 964210],
+  ['CARD 4821 ZOOM.IN', 'Zoom', 'debit', 15998],
+  ['NEFT DEBIT TIDEWATER FRT', 'Tidewater Freight', 'debit', 66255],
 ]
 UNMATCHED.forEach(([description, counterparty, direction, amount], idx) => {
   const date = addDays('2026-07-06', Math.floor((idx / UNMATCHED.length) * 158) + int(0, 6))
@@ -295,9 +295,9 @@ for (const tx of transactions) {
 }
 
 /* ── exceptions with static example explanations ─────────────── */
-const usd = (n: number) => '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const fmtDate = (iso: string) => new Date(toMs(iso)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
-const sevByAmount = (n: number): Severity => (n >= 10000 ? 'high' : n >= 2500 ? 'medium' : 'low')
+const inr = (n: number) => '₹' + Math.abs(n).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const fmtDate = (iso: string) => new Date(toMs(iso)).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+const sevByAmount = (n: number): Severity => (n >= 250000 ? 'high' : n >= 60000 ? 'medium' : 'low')
 
 export const exceptions: ExceptionItem[] = []
 let exSeq = 0
@@ -311,30 +311,30 @@ for (const r of reconResults) {
     const d = Math.abs(reason.delta)
     const explanations: Record<MismatchKind, [string, string, string[]]> = {
       discount: [
-        `The payment of ${usd(tx.amount)} on ${fmtDate(tx.date)} references ${inv.number} but is ${usd(d)} below the invoiced ${usd(inv.amount)}. The difference is exactly 2.00% — consistent with the 2/10 Net 30 early-payment discount in ${inv.vendor}'s terms. No credit memo is on file to support the deduction.`,
+        `The payment of ${inr(tx.amount)} on ${fmtDate(tx.date)} references ${inv.number} but is ${inr(d)} below the invoiced ${inr(inv.amount)}. The difference is exactly 2.00% — consistent with the 2/10 Net 30 early-payment discount in ${inv.vendor}'s terms. No credit memo is on file to support the deduction.`,
         'Request a credit memo from the vendor, or post the discount to 4910 · Purchase discounts.',
         ['Difference = 2.00% of invoice', 'Vendor terms: 2/10 Net 30', 'Invoice reference present in bank line'],
       ],
       fee: [
-        `${inv.vendor} received ${usd(tx.amount)} against ${inv.number} (${usd(inv.amount)}). The ${usd(d)} shortfall matches a typical outgoing wire or intermediary bank fee and appears as a round amount, which is uncommon for commercial pricing differences.`,
+        `${inv.vendor} received ${inr(tx.amount)} against ${inv.number} (${inr(inv.amount)}). The ${inr(d)} shortfall matches a typical outgoing wire or intermediary bank fee and appears as a round amount, which is uncommon for commercial pricing differences.`,
         'Post the difference to 6120 · Bank charges and mark the invoice settled.',
-        [`Round difference of ${usd(d)}`, 'Payment method: wire', 'Same-day value date'],
+        [`Round difference of ${inr(d)}`, 'Payment method: wire', 'Same-day value date'],
       ],
       fx: [
-        `The settled amount of ${usd(tx.amount)} differs from the invoice by ${usd(d)} (${((d / inv.amount) * 100).toFixed(2)}%). The variance falls within the historical FX conversion range for this vendor's cross-border payments.`,
+        `The settled amount of ${inr(tx.amount)} differs from the invoice by ${inr(d)} (${((d / inv.amount) * 100).toFixed(2)}%). The variance falls within the historical FX conversion range for this vendor's cross-border payments.`,
         'Record an FX variance to 7810 · Realized FX gain/loss.',
         [`Variance ${((d / inv.amount) * 100).toFixed(2)}% (< 2%)`, 'Cross-border payment rail', 'Non-round difference'],
       ],
       partial: [
-        `Only ${usd(tx.amount)} of ${usd(inv.amount)} has been paid against ${inv.number} — ${Math.round((tx.amount / inv.amount) * 100)}% of the total. The invoice is marked disputed, which suggests a deliberate partial payment pending resolution.`,
+        `Only ${inr(tx.amount)} of ${inr(inv.amount)} has been paid against ${inv.number} — ${Math.round((tx.amount / inv.amount) * 100)}% of the total. The invoice is marked disputed, which suggests a deliberate partial payment pending resolution.`,
         'Keep the remaining balance open and attach the dispute note to the invoice.',
         [`Paid ${Math.round((tx.amount / inv.amount) * 100)}% of invoice`, 'Invoice status: disputed', 'Reference matches invoice'],
       ],
     }
     const [explanation, suggestedAction, signals] = explanations[reason.kind]
     exceptions.push({
-      id: exId(), type: 'amount_mismatch', severity: d >= 500 ? 'high' : d >= 100 ? 'medium' : 'low',
-      title: `${usd(d)} short on ${inv.number}`, amount: d, detectedAt: tx.date, invoice: inv, transaction: tx,
+      id: exId(), type: 'amount_mismatch', severity: d >= 10000 ? 'high' : d >= 2500 ? 'medium' : 'low',
+      title: `${inr(d)} short on ${inv.number}`, amount: d, detectedAt: tx.date, invoice: inv, transaction: tx,
       explanation, suggestedAction, signals,
     })
   } else if (r.status === 'missing_payment' && inv) {
@@ -343,7 +343,7 @@ for (const r of reconResults) {
     exceptions.push({
       id: exId(), type: 'missing_payment', severity: days > 45 ? 'high' : sevByAmount(inv.amount),
       title: `No payment for ${inv.number}`, amount: inv.amount, detectedAt: addDays(inv.dueDate, 1), invoice: inv,
-      explanation: `${inv.number} from ${inv.vendor} (${usd(inv.amount)}) was due on ${fmtDate(inv.dueDate)} and is now ${days} days overdue. No bank debit within ±2% of the amount to this vendor was found in the statement period.${lastPaid ? ` The most recent payment to ${inv.vendor} was ${usd(lastPaid.amount)} on ${fmtDate(lastPaid.date)}, against a different invoice.` : ''}`,
+      explanation: `${inv.number} from ${inv.vendor} (${inr(inv.amount)}) was due on ${fmtDate(inv.dueDate)} and is now ${days} days overdue. No bank debit within ±2% of the amount to this vendor was found in the statement period.${lastPaid ? ` The most recent payment to ${inv.vendor} was ${inr(lastPaid.amount)} on ${fmtDate(lastPaid.date)}, against a different invoice.` : ''}`,
       suggestedAction: 'Confirm the invoice was approved for payment and schedule it in the next payment run.',
       signals: [`${days} days past due`, 'No candidate bank line ±2%', `Terms: ${inv.terms}`],
     })
@@ -353,7 +353,7 @@ for (const r of reconResults) {
       id: exId(), type: 'duplicate_invoice', severity: sevByAmount(inv.amount),
       title: `Possible duplicate of ${original?.number ?? 'an existing invoice'}`, amount: inv.amount, detectedAt: inv.issueDate,
       invoice: inv, relatedInvoice: original, transaction: getTransaction(original?.transactionId),
-      explanation: `${inv.number} has the same vendor, amount (${usd(inv.amount)}) and line items as ${original?.number}, issued ${original ? diffDays(inv.issueDate, original.issueDate) : 'a few'} days earlier. The original has already been paid${original?.transactionId ? ` via ${getTransaction(original.transactionId)?.reference}` : ''}. ${inv.number.endsWith('-R') ? 'The "-R" suffix indicates a vendor re-submission.' : 'The sequential invoice number suggests the vendor re-issued the document.'}`,
+      explanation: `${inv.number} has the same vendor, amount (${inr(inv.amount)}) and line items as ${original?.number}, issued ${original ? diffDays(inv.issueDate, original.issueDate) : 'a few'} days earlier. The original has already been paid${original?.transactionId ? ` via ${getTransaction(original.transactionId)?.reference}` : ''}. ${inv.number.endsWith('-R') ? 'The "-R" suffix indicates a vendor re-submission.' : 'The sequential invoice number suggests the vendor re-issued the document.'}`,
       suggestedAction: 'Hold the duplicate from payment and request the vendor void it.',
       signals: ['Identical amount and line items', 'Same vendor & PO', 'Original already settled'],
     })
@@ -364,8 +364,8 @@ for (const r of reconResults) {
       id: exId(), type: 'unmatched_transaction', severity: sevByAmount(tx.amount),
       title: `${isCredit ? 'Unidentified credit' : 'Unmatched debit'} · ${tx.counterparty}`, amount: tx.amount, detectedAt: tx.date, transaction: tx,
       explanation: isCredit
-        ? `A ${usd(tx.amount)} credit on ${fmtDate(tx.date)} ("${tx.description}") has no corresponding receivable or refund request. ${tx.description.includes('REFUND') ? 'The descriptor indicates a vendor refund, which may relate to a previously disputed invoice.' : 'The originator could not be resolved from the descriptor.'}`
-        : `The ${usd(tx.amount)} debit on ${fmtDate(tx.date)} ("${tx.description}") does not reference an invoice${knownVendor ? `, although ${tx.counterparty} is in the vendor master. No open invoice from this vendor carries the same amount.` : ' and the counterparty is not in the vendor master — likely a card or tax payment that needs a receipt.'}`,
+        ? `A ${inr(tx.amount)} credit on ${fmtDate(tx.date)} ("${tx.description}") has no corresponding receivable or refund request. ${tx.description.includes('REFUND') ? 'The descriptor indicates a vendor refund, which may relate to a previously disputed invoice.' : 'The originator could not be resolved from the descriptor.'}`
+        : `The ${inr(tx.amount)} debit on ${fmtDate(tx.date)} ("${tx.description}") does not reference an invoice${knownVendor ? `, although ${tx.counterparty} is in the vendor master. No open invoice from this vendor carries the same amount.` : ' and the counterparty is not in the vendor master — likely a card or tax payment that needs a receipt.'}`,
       suggestedAction: isCredit ? 'Identify the originator and apply the credit, or book as a suspense receipt.' : knownVendor ? 'Ask the vendor for the related invoice or check for an unrecorded bill.' : 'Attach a receipt and code the expense directly.',
       signals: [isCredit ? 'Credit without receivable' : 'No invoice reference', knownVendor ? 'Known vendor' : 'Counterparty not in vendor master', tx.account],
     })
@@ -378,7 +378,7 @@ export const runs: ReconRun[] = Array.from({ length: 12 }, (_, i) => {
   const startedAt = addDays(DEMO_TODAY, -i * 14 - int(0, 3))
   const records = int(180, 420)
   const matched = Math.round(records * between(0.86, 0.97))
-  const month = new Date(toMs(startedAt)).toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toLowerCase()
+  const month = new Date(toMs(startedAt)).toLocaleString('en-IN', { month: 'short', timeZone: 'UTC' }).toLowerCase()
   return {
     id: `RUN-${String(212 - i)}`,
     startedAt,
@@ -394,7 +394,7 @@ export const runs: ReconRun[] = Array.from({ length: 12 }, (_, i) => {
 
 export const notifications: NotificationItem[] = [
   { id: 'N1', title: 'Reconciliation run completed', body: 'RUN-212 · 94.1% matched, 21 exceptions to review.', at: '2026-12-16T08:42:00Z', to: '/app/reconciliation', unread: true },
-  { id: 'N2', title: 'High-severity exception', body: 'Missing payment on a $31,240.00 invoice past 45 days.', at: '2026-12-16T07:10:00Z', to: '/app/exceptions', unread: true },
+  { id: 'N2', title: 'High-severity exception', body: 'Missing payment on a ₹6,24,800.00 invoice past 45 days.', at: '2026-12-16T07:10:00Z', to: '/app/exceptions', unread: true },
   { id: 'N3', title: 'Duplicate held', body: 'A re-submitted Northwind Logistics invoice was held from payment.', at: '2026-12-15T16:25:00Z', to: '/app/exceptions', unread: true },
   { id: 'N4', title: 'Monthly report ready', body: 'November close summary is available to export.', at: '2026-12-01T09:00:00Z', to: '/app/reports', unread: false },
 ]

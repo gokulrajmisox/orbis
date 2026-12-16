@@ -148,7 +148,7 @@ export default function Reconciliation() {
         Math.abs(r.amountDelta) > 0.005 ? (
           <span className="tnum font-mono text-[12px] font-medium text-warn">{signedMoney(r.amountDelta)}</span>
         ) : (
-          <span className="tnum font-mono text-[12px] text-ink-3">$0.00</span>
+          <span className="tnum font-mono text-[12px] text-ink-3">₹0.00</span>
         ),
     },
     {

@@ -42,7 +42,7 @@ export function RecordComparison({
           {invoice && transaction ? (
             <>
               <span className={cn('tnum font-mono', hasAmountDiff ? 'font-medium text-[#f0b468]' : 'text-ice')}>
-                Amount Δ {hasAmountDiff ? signedMoney(amountDelta) : '$0.00'}
+                Amount Δ {hasAmountDiff ? signedMoney(amountDelta) : '₹0.00'}
               </span>
               <span className="text-warm/25" aria-hidden>
                 ·

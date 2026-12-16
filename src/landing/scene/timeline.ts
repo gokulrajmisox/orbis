@@ -214,6 +214,8 @@ export function buildMasterTimeline(rig: SceneRigState, isMobile = false): gsap.
       rightCoinX: isMobile ? 0.94 : 2.28,
       rightCoinY: isMobile ? -0.68 : -1.02,
       rightCoinZ: 0.92,
+      barX: isMobile ? -0.75 : 0.45,
+      barY: -1.24,
       duration: 0.18,
     },
     0.34,

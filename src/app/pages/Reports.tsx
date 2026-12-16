@@ -75,7 +75,7 @@ export default function Reports() {
       { header: 'Type', value: (e) => exceptionMeta[e.type].label },
       { header: 'Severity', value: (e) => e.severity },
       { header: 'Title', value: (e) => e.title },
-      { header: 'Exposure USD', value: (e) => e.amount },
+      { header: 'Exposure INR', value: (e) => e.amount },
       { header: 'Detected', value: (e) => e.detectedAt },
     ])
     toast({ title: 'Exceptions CSV downloaded' })

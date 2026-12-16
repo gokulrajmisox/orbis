@@ -6,7 +6,7 @@ export type MotionPref = 'system' | 'full' | 'reduced'
 export interface Prefs {
   sidebarCollapsed: boolean
   motion: MotionPref
-  amountTolerance: number // USD
+  amountTolerance: number // INR
   percentTolerance: number // %
   dateWindow: number // days
   autoMatchThreshold: number // 0..1
@@ -15,7 +15,7 @@ export interface Prefs {
   notifyHighSeverity: boolean
   notifyRunComplete: boolean
   weeklyDigest: boolean
-  displayCurrency: 'USD'
+  displayCurrency: 'INR'
   dateFormat: 'MMM D, YYYY' | 'YYYY-MM-DD' | 'DD/MM/YYYY'
   set: (p: Partial<Omit<Prefs, 'set' | 'reset'>>) => void
   reset: () => void
@@ -24,7 +24,7 @@ export interface Prefs {
 const defaults = {
   sidebarCollapsed: false,
   motion: 'system' as MotionPref,
-  amountTolerance: 5,
+  amountTolerance: 500,
   percentTolerance: 0.5,
   dateWindow: 5,
   autoMatchThreshold: 0.9,
@@ -33,7 +33,7 @@ const defaults = {
   notifyHighSeverity: true,
   notifyRunComplete: true,
   weeklyDigest: false,
-  displayCurrency: 'USD' as const,
+  displayCurrency: 'INR' as const,
   dateFormat: 'MMM D, YYYY' as const,
 }
 
@@ -44,6 +44,6 @@ export const usePrefs = create<Prefs>()(
       set: (p) => set(p),
       reset: () => set(defaults),
     }),
-    { name: 'orbis.prefs.v1' },
+    { name: 'orbis.prefs.inr.v1' },
   ),
 )

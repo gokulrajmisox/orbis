@@ -102,7 +102,7 @@ export const Sidebar = memo(function Sidebar({
         {!collapsed && (
           <div className="mb-2 rounded-[8px] px-2.5 py-2">
             <p className="text-[12.5px] font-medium text-ink">Halden & Co.</p>
-            <p className="text-[11.5px] text-ink-3">Demo workspace · USD</p>
+            <p className="text-[11.5px] text-ink-3">Demo workspace · INR</p>
           </div>
         )}
         <div className={cn('flex items-center gap-1', collapsed ? 'flex-col' : 'justify-between')}>

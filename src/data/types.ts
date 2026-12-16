@@ -4,7 +4,7 @@
  * can be wired to real endpoints by replacing `src/services/repository.ts`.
  */
 
-export type Currency = 'USD'
+export type Currency = 'INR'
 
 export type InvoiceStatus = 'paid' | 'open' | 'overdue' | 'disputed'
 

@@ -71,7 +71,7 @@ function heightCanvasToNormalTexture(
       const dz = 1.0
       const invLen = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz)
 
-      const idx = (y * w + x) * 4
+      const idx = ((h - 1 - y) * w + x) * 4
       dst[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255)
       dst[idx + 1] = Math.round((dy * invLen * 0.5 + 0.5) * 255)
       dst[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255)
@@ -81,6 +81,7 @@ function heightCanvasToNormalTexture(
 
   const tex = new THREE.DataTexture(dst, w, h, THREE.RGBAFormat)
   tex.colorSpace = THREE.NoColorSpace
+  tex.flipY = false
   tex.anisotropy = 4
   tex.generateMipmaps = true
   tex.minFilter = THREE.LinearMipmapLinearFilter
@@ -204,17 +205,17 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   pm.scale(0.5, 0.5)
 
   const pGrad = pc.createLinearGradient(0, 0, CW, CH)
-  pGrad.addColorStop(0, '#b7bcc4')
-  pGrad.addColorStop(0.48, '#8d929c')
-  pGrad.addColorStop(1, '#6c717a')
+  pGrad.addColorStop(0, '#c8cdd6')
+  pGrad.addColorStop(0.48, '#a4aab5')
+  pGrad.addColorStop(1, '#848994')
   pc.fillStyle = pGrad
   pc.fillRect(0, 0, CW, CH)
 
   ph.fillStyle = 'rgb(128,128,128)'
   ph.fillRect(0, 0, PW, PH)
-  pr.fillStyle = 'rgb(62,62,62)'
+  pr.fillStyle = 'rgb(74,74,74)'
   pr.fillRect(0, 0, PW, PH)
-  pm.fillStyle = 'rgb(242,242,242)'
+  pm.fillStyle = 'rgb(220,220,220)'
   pm.fillRect(0, 0, PW, PH)
 
   // Smooth anti-aliased brushed platinum grain in albedo & roughness ONLY (zero 1px height striping)
@@ -279,23 +280,37 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   drawGuillocheBorder(ph, PW, PH, 'rgb(96, 96, 96)', 1.2)
   drawGuillocheBorder(pr, PW, PH, 'rgb(108, 108, 108)', 1.2)
 
-  // Sculpted central medallion (smooth blurred bevels on height, crisp rim rings)
+  // Sculpted central orbital medallion (crisp metallic seal aligned across albedo & normal)
   {
     const mcx = CW * 0.5
     const mcy = CH * 0.58
     const rx = CW * 0.084
     const ry = CH * 0.172
     pc.save()
-    pc.fillStyle = '#2d3139'
+    const medGrad = pc.createRadialGradient(mcx - rx * 0.25, mcy - ry * 0.25, rx * 0.1, mcx, mcy, ry)
+    medGrad.addColorStop(0, '#727885')
+    medGrad.addColorStop(1, '#4b505a')
+    pc.fillStyle = medGrad
     pc.beginPath()
     pc.ellipse(mcx, mcy, rx, ry, 0, 0, Math.PI * 2)
     pc.fill()
-    pc.strokeStyle = 'rgba(226, 230, 238, 0.62)'
-    pc.lineWidth = CW * 0.0022
+    pc.strokeStyle = 'rgba(232, 236, 244, 0.72)'
+    pc.lineWidth = CW * 0.0024
     pc.stroke()
-    pc.fillStyle = 'rgba(226, 230, 238, 0.58)'
+
+    pc.strokeStyle = 'rgba(232, 236, 244, 0.48)'
+    pc.lineWidth = CW * 0.0014
     pc.beginPath()
-    pc.arc(mcx, mcy - ry * 0.2, rx * 0.38, 0, Math.PI * 2)
+    pc.ellipse(mcx, mcy, rx * 0.82, ry * 0.82, 0, 0, Math.PI * 2)
+    pc.stroke()
+
+    pc.beginPath()
+    pc.ellipse(mcx, mcy, rx * 0.62, ry * 0.26, -0.35, 0, Math.PI * 2)
+    pc.stroke()
+
+    pc.fillStyle = 'rgba(235, 238, 245, 0.75)'
+    pc.beginPath()
+    pc.arc(mcx, mcy, rx * 0.14, 0, Math.PI * 2)
     pc.fill()
     pc.restore()
   }
@@ -305,14 +320,14 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
     const rx = PW * 0.084
     const ry = PH * 0.172
     ph.save()
-    ph.filter = 'blur(2px)'
-    ph.fillStyle = 'rgb(162, 162, 162)'
+    ph.filter = 'blur(1.8px)'
+    ph.fillStyle = 'rgb(154, 154, 154)'
     ph.beginPath()
     ph.ellipse(mcx, mcy, rx, ry, 0, 0, Math.PI * 2)
     ph.fill()
-    ph.fillStyle = 'rgb(224, 224, 224)'
+    ph.fillStyle = 'rgb(208, 208, 208)'
     ph.beginPath()
-    ph.arc(mcx, mcy - ry * 0.2, rx * 0.38, 0, Math.PI * 2)
+    ph.arc(mcx, mcy, rx * 0.14, 0, Math.PI * 2)
     ph.fill()
     ph.restore()
     ph.filter = 'none'
@@ -322,6 +337,10 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
     ph.lineWidth = 1.6
     ph.beginPath()
     ph.ellipse(mcx, mcy, rx, ry, 0, 0, Math.PI * 2)
+    ph.stroke()
+    ph.lineWidth = 1.1
+    ph.beginPath()
+    ph.ellipse(mcx, mcy, rx * 0.62, ry * 0.26, -0.35, 0, Math.PI * 2)
     ph.stroke()
     ph.restore()
   }
@@ -446,10 +465,10 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   gm.scale(0.5, 0.5)
 
   const bgGold = gc.createRadialGradient(C, C, 60, C, C, 490)
-  bgGold.addColorStop(0, '#b98b2c')
-  bgGold.addColorStop(0.68, '#9c701c')
-  bgGold.addColorStop(0.94, '#785312')
-  bgGold.addColorStop(1, '#5f4110')
+  bgGold.addColorStop(0, '#d6a63e')
+  bgGold.addColorStop(0.68, '#b68422')
+  bgGold.addColorStop(0.94, '#8b5f12')
+  bgGold.addColorStop(1, '#6b4914')
   gc.fillStyle = bgGold
   gc.fillRect(0, 0, S, S)
   gh.fillStyle = 'rgb(84,84,84)'
@@ -614,10 +633,10 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   }
 
   const skullGoldGrad = gc.createRadialGradient(C - 26, C - 84, 20, C, C - 12, 180)
-  skullGoldGrad.addColorStop(0, '#fbe292')
-  skullGoldGrad.addColorStop(0.58, '#e5ba54')
-  skullGoldGrad.addColorStop(1, '#c3932d')
-  drawSkull(gc, skullGoldGrad, '#f4d47c', '#5f4110')
+  skullGoldGrad.addColorStop(0, '#fce69e')
+  skullGoldGrad.addColorStop(0.58, '#e8be56')
+  skullGoldGrad.addColorStop(1, '#ca982e')
+  drawSkull(gc, skullGoldGrad, '#f8dc8c', '#6b4914')
 
   const skullBumpGrad = gh.createRadialGradient(C - 20, C - 78, 20, C, C - 12, 176)
   skullBumpGrad.addColorStop(0, 'rgb(250,250,250)')
@@ -873,26 +892,28 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   // Printed dark-charcoal ink typography
   ictx.fillStyle = '#222228'
   ictx.fillRect(88, 96, IW - 176, 5)
-  ictx.font = '600 42px monospace'
+  ictx.font = '600 42px "Geist Mono Variable", "Segoe UI", monospace'
   ictx.fillText('INVOICE', 88, 176)
-  ictx.font = '600 30px monospace'
+  ictx.font = '600 30px "Geist Mono Variable", "Segoe UI", monospace'
   ictx.fillText('INV-26-04438', 620, 174)
   ictx.fillStyle = '#4e505c'
-  ictx.font = '500 24px sans-serif'
+  ictx.font = '500 24px "Geist Variable", "Segoe UI", sans-serif'
   ictx.fillText('NORTHWIND LOGISTICS · PO-34812 · NET 30', 88, 252)
 
   const lines = [
-    ['Linehaul — Chicago to Newark', '$11,400.00'],
-    ['Fuel surcharge', '$2,140.00'],
-    ['Liftgate & pallet handling', '$1,280.00'],
+    ['Linehaul — Mumbai to Delhi', '₹1,14,000.00'],
+    ['Fuel surcharge', '₹21,400.00'],
+    ['Liftgate & pallet handling', '₹12,800.00'],
   ]
   lines.forEach(([desc, amt], idx) => {
     const y = 440 + idx * 116
     ictx.fillStyle = '#222228'
-    ictx.font = '500 28px sans-serif'
+    ictx.font = '500 28px "Geist Variable", "Segoe UI", sans-serif'
     ictx.fillText(desc, 88, y)
-    ictx.font = '500 28px monospace'
-    ictx.fillText(amt, 740, y)
+    ictx.font = '500 28px "Geist Mono Variable", "Segoe UI", monospace'
+    ictx.textAlign = 'right'
+    ictx.fillText(amt, IW - 88, y)
+    ictx.textAlign = 'left'
     ictx.strokeStyle = '#bdb5a5'
     ictx.lineWidth = 2
     ictx.beginPath()
@@ -903,10 +924,12 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
 
   ictx.fillStyle = '#222228'
   ictx.fillRect(88, 1020, IW - 176, 4)
-  ictx.font = '600 30px monospace'
+  ictx.font = '600 30px "Geist Mono Variable", "Segoe UI", monospace'
   ictx.fillText('TOTAL DUE', 88, 1110)
-  ictx.font = '700 46px monospace'
-  ictx.fillText('$14,820.00', 630, 1114)
+  ictx.font = '700 44px "Geist Mono Variable", "Segoe UI", monospace'
+  ictx.textAlign = 'right'
+  ictx.fillText('₹1,48,200.00', IW - 88, 1114)
+  ictx.textAlign = 'left'
 
   const invoiceColor = configureCanvasTexture(invC, THREE.SRGBColorSpace, 4)
   const invoiceNormal = heightCanvasToNormalTexture(invHC, 1.15)

@@ -275,7 +275,7 @@ export default function Landing() {
                 <div className="mt-12 space-y-6 border-t border-warm/12 pt-6">
                   <div>
                     <span className="font-mono text-[11.5px] font-medium uppercase tracking-[0.12em] text-silver">Review · Unmatched wire</span>
-                    <p className="tnum mt-1 font-mono text-[20px] font-medium text-warm">{money(12500)} · WIRE IN REF 77810</p>
+                    <p className="tnum mt-1 font-mono text-[20px] font-medium text-warm">{money(250000)} · WIRE IN REF 77810</p>
                   </div>
                   <div>
                     <span className="font-mono text-[11.5px] font-medium uppercase tracking-[0.12em] text-ice">Held · Duplicate invoice</span>
@@ -283,7 +283,7 @@ export default function Landing() {
                   </div>
                   <div>
                     <span className="font-mono text-[11.5px] font-medium uppercase tracking-[0.12em] text-[#d8a83c]">Urgent · Silent variance</span>
-                    <p className="tnum mt-1 font-mono text-[20px] font-medium text-warm">−$35.00 · Intermediary wire fee</p>
+                    <p className="tnum mt-1 font-mono text-[20px] font-medium text-warm">−₹350.00 · Intermediary wire fee</p>
                   </div>
                 </div>
               </div>
@@ -389,7 +389,7 @@ export default function Landing() {
                         <p className="truncate font-mono text-[11.5px] text-silver">{currentTx.description}</p>
                         {activeCase === 'matched' ? (
                           <p className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-ice">
-                            <CheckCircle2 size={13} aria-hidden /> EXACT MATCH · $0.00
+                            <CheckCircle2 size={13} aria-hidden /> EXACT MATCH · ₹0.00
                           </p>
                         ) : (
                           <p className="inline-flex items-center gap-1.5 font-mono text-[11.5px] text-[#e0b248]">

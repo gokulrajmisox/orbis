@@ -79,11 +79,11 @@ export default function Settings() {
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="rounded-[9px] border border-line bg-surface p-4">
-            <span className="eyebrow text-ink-3">Amount tolerance (USD)</span>
+            <span className="eyebrow text-ink-3">Amount tolerance (INR)</span>
             <input
               type="number"
               min={0}
-              max={500}
+              max={50000}
               value={prefs.amountTolerance}
               onChange={(e) => prefs.set({ amountTolerance: Number(e.target.value) || 0 })}
               className="tnum mt-2 w-full rounded-[6px] border border-line-2 bg-paper px-3 py-1.5 font-mono text-[14px] text-ink outline-none focus:border-accent"
@@ -157,7 +157,7 @@ export default function Settings() {
       <Section title="Notifications" description="Choose which local workspace alerts appear in the top bar.">
         <ToggleRow
           label="High-severity exceptions"
-          hint="Surface an indicator when an exception exceeds $10,000 or 45 days overdue."
+          hint="Surface an indicator when an exception exceeds ₹2,50,000 or 45 days overdue."
           checked={prefs.notifyHighSeverity}
           onChange={(v) => prefs.set({ notifyHighSeverity: v })}
         />

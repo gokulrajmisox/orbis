@@ -14,7 +14,7 @@ export function weeklyActivity(results: ReconResult[], exceptions: ExceptionItem
     const d = new Date(week + 'T00:00:00Z')
     return {
       week,
-      label: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
+      label: d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric', timeZone: 'UTC' }),
       matched: 0,
       unmatched: 0,
       volume: 0,
