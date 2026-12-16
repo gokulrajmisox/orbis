@@ -190,16 +190,16 @@ export default function Transactions() {
           </Button>
         }
       />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 min-[460px]:grid-cols-2 lg:grid-cols-4">
         {[
           ['Total debits', money(summary.debits)],
           ['Total credits', money(summary.credits)],
           ['Matched lines', integer(summary.matched)],
           ['Unmatched lines', integer(summary.unmatched)],
         ].map(([label, val]) => (
-          <GlassSurface key={label} variant="primary" interactive className="p-4">
+          <GlassSurface key={label} variant="primary" interactive className="min-w-0 p-4">
             <span className="eyebrow text-ink-3">{label}</span>
-            <p className="tnum mt-2 text-[20px] font-semibold tracking-[-0.025em] text-ink">{loading ? '—' : val}</p>
+            <p className="tnum mt-2 text-[18px] font-semibold tracking-[-0.025em] text-ink sm:text-[20px]">{loading ? '—' : val}</p>
           </GlassSurface>
         ))}
       </div>

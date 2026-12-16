@@ -17,8 +17,8 @@ export const Topbar = memo(function Topbar({ current, onMenu, onSearch }: { curr
   const close = () => setOpenMenu(null)
 
   return (
-    <header className="glass-secondary sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 !rounded-none !border-x-0 !border-t-0 border-b border-ink/[0.08] px-3 sm:gap-3 sm:px-5 lg:px-7">
-      <button onClick={onMenu} className="grid size-9 place-items-center rounded-md text-ink-2 hover:bg-paper-2 focus-ring md:hidden" aria-label="Open navigation">
+    <header className="glass-secondary sticky top-0 z-30 flex h-14 shrink-0 items-center gap-1.5 !rounded-none !border-x-0 !border-t-0 border-b border-ink/[0.08] px-2.5 sm:gap-3 sm:px-5 lg:px-7">
+      <button onClick={onMenu} className="grid size-8 shrink-0 place-items-center rounded-md text-ink-2 hover:bg-paper-2 focus-ring sm:size-9 md:hidden" aria-label="Open navigation">
         <Menu size={18} />
       </button>
 
@@ -33,7 +33,7 @@ export const Topbar = memo(function Topbar({ current, onMenu, onSearch }: { curr
             <ChevronRight size={13} />
           </li>
           <li className="min-w-0 truncate">
-            <h1 className="truncate text-[14px] font-semibold tracking-[-0.015em] text-ink" aria-current="page">
+            <h1 className="truncate text-[13.5px] font-semibold tracking-[-0.015em] text-ink sm:text-[14px]" aria-current="page">
               {current?.label ?? 'Not found'}
             </h1>
           </li>
@@ -44,7 +44,7 @@ export const Topbar = memo(function Topbar({ current, onMenu, onSearch }: { curr
 
       <button
         onClick={onSearch}
-        className="flex h-9 items-center gap-2 rounded-[7px] border border-line-2 bg-surface px-2.5 text-[13px] text-ink-3 shadow-[0_1px_1px_rgb(23_23_26/0.04)] transition-colors hover:border-line-3 hover:text-ink-2 focus-ring sm:w-[220px] lg:w-[260px]"
+        className="flex size-8 shrink-0 items-center justify-center gap-2 rounded-[7px] border border-line-2 bg-surface text-[13px] text-ink-3 shadow-[0_1px_1px_rgb(23_23_26/0.04)] transition-colors hover:border-line-3 hover:text-ink-2 focus-ring sm:h-9 sm:w-[220px] sm:justify-start sm:px-2.5 lg:w-[260px]"
         aria-label="Search (Ctrl K)"
       >
         <Search size={15} aria-hidden />
@@ -55,11 +55,12 @@ export const Topbar = memo(function Topbar({ current, onMenu, onSearch }: { curr
       <Popover
         open={openMenu === 'notif'}
         onClose={close}
-        className="w-[min(360px,calc(100vw-24px))]"
+        mobileFullWidth
+        className="sm:w-[360px]"
         anchor={
           <button
             onClick={() => setOpenMenu(openMenu === 'notif' ? null : 'notif')}
-            className="relative grid size-9 place-items-center rounded-md text-ink-2 transition-colors hover:bg-paper-2 focus-ring"
+            className="relative grid size-8 shrink-0 place-items-center rounded-md text-ink-2 transition-colors hover:bg-paper-2 focus-ring sm:size-9"
             aria-label={`Notifications${unread.length ? `, ${unread.length} unread` : ''}`}
             aria-expanded={openMenu === 'notif'}
           >
@@ -113,7 +114,7 @@ export const Topbar = memo(function Topbar({ current, onMenu, onSearch }: { curr
         anchor={
           <button
             onClick={() => setOpenMenu(openMenu === 'profile' ? null : 'profile')}
-            className="flex h-9 items-center gap-2 rounded-md pl-1 pr-1.5 transition-colors hover:bg-paper-2 focus-ring"
+            className="flex size-8 shrink-0 items-center justify-center gap-2 rounded-md transition-colors hover:bg-paper-2 focus-ring sm:h-9 sm:w-auto sm:pl-1 sm:pr-1.5"
             aria-label="Account menu"
             aria-expanded={openMenu === 'profile'}
           >

@@ -88,7 +88,7 @@ export function Preloader() {
         rafId = undefined
         return
       }
-      const next = current + Math.max(0.45, diff * 0.14)
+      const next = current + Math.max(1.8, diff * 0.28)
       displayedRef.current = Math.min(targetPct, next)
       setDisplayedPct(displayedRef.current)
       rafId = requestAnimationFrame(tick)
@@ -108,8 +108,8 @@ export function Preloader() {
     if (phase !== 'loading' || error) return
     if (targetPct < 100 || displayedPct < 99.6) return
 
-    const holdMs = reduced ? 40 : 240
-    const exitMs = reduced ? 120 : 680
+    const holdMs = reduced ? 30 : 120
+    const exitMs = reduced ? 90 : 460
 
     const t1 = window.setTimeout(() => {
       setPhase('revealing')
@@ -137,7 +137,7 @@ export function Preloader() {
       role="status"
       aria-live="polite"
       aria-label={`ORBIS loading ${formattedPct}, ${stageLabel}`}
-      className="fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden bg-[#050505] px-6 text-warm select-none transition-[opacity,transform] duration-[680ms] ease-[cubic-bezier(0.16,1,0.3,1)]"
+      className="fixed inset-0 z-[120] flex flex-col items-center justify-center overflow-hidden bg-[#050505] px-4 text-warm select-none transition-[opacity,transform] duration-[460ms] ease-[cubic-bezier(0.16,1,0.3,1)] sm:px-6"
       style={{
         opacity: revealing ? 0 : 1,
         transform: revealing && !reduced ? 'scale(1.018)' : 'scale(1)',
@@ -241,11 +241,11 @@ export function Preloader() {
             </div>
           </div>
 
-          <div className="mt-3.5 flex items-baseline justify-between gap-3">
-            <span className="truncate font-mono text-[9.5px] font-medium uppercase tracking-[0.09em] text-silver sm:text-[11px] sm:tracking-[0.14em]">
+          <div className="mt-3.5 flex items-baseline justify-between gap-2">
+            <span className="whitespace-nowrap font-mono text-[8.5px] font-medium uppercase tracking-[0.05em] text-silver min-[360px]:text-[9.5px] min-[360px]:tracking-[0.08em] sm:text-[11px] sm:tracking-[0.14em]">
               {error ? '00 / INTERRUPTED' : stageLabel}
             </span>
-            <span className="tnum shrink-0 font-sans text-[12px] font-medium tracking-[0.08em] text-warm sm:text-[13px]">
+            <span className="tnum shrink-0 font-sans text-[11.5px] font-medium tracking-[0.06em] text-warm sm:text-[13px] sm:tracking-[0.08em]">
               {formattedPct}
             </span>
           </div>

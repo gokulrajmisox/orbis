@@ -138,7 +138,7 @@ function CoinMesh({
       </mesh>
       {/* Obverse: Sculpted Pirate Skull */}
       <mesh geometry={coinFaceGeo} position={[0, 0, COIN_THICKNESS / 2 + 0.001]} scale={[COIN_RADIUS * 0.965, COIN_RADIUS * 0.965, 1]}>
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           map={textures.goldCoinColor}
           normalMap={textures.goldCoinNormal}
           normalScale={COIN_NORMAL_SCALE}
@@ -147,8 +147,6 @@ function CoinMesh({
           metalness={1.0}
           roughness={1.0}
           envMapIntensity={1.25}
-          clearcoat={0.08}
-          clearcoatRoughness={0.30}
         />
       </mesh>
       {/* Reverse: Engraved Nautical Compass Rose + ORBIS Seal */}
@@ -158,7 +156,7 @@ function CoinMesh({
         rotation={[0, Math.PI, 0]}
         scale={[COIN_RADIUS * 0.965, COIN_RADIUS * 0.965, 1]}
       >
-        <meshPhysicalMaterial
+        <meshStandardMaterial
           map={textures.goldCoinReverseColor}
           normalMap={textures.goldCoinReverseNormal}
           normalScale={COIN_NORMAL_SCALE}
@@ -167,8 +165,6 @@ function CoinMesh({
           metalness={1.0}
           roughness={1.0}
           envMapIntensity={1.25}
-          clearcoat={0.08}
-          clearcoatRoughness={0.30}
         />
       </mesh>
     </group>
@@ -412,7 +408,7 @@ export function FinancialStudioScene({
             <meshStandardMaterial color="#dcdfe6" metalness={0.96} roughness={0.16} envMapIntensity={1.15} />
           </mesh>
           <mesh geometry={cardFaceGeo} position={[0, 0, CARD_FACE_Z]}>
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               map={textures.platinumColor}
               normalMap={textures.platinumNormal}
               normalScale={CARD_FRONT_NORMAL_SCALE}
@@ -421,12 +417,10 @@ export function FinancialStudioScene({
               metalness={1.0}
               roughness={1.0}
               envMapIntensity={1.05}
-              clearcoat={0.04}
-              clearcoatRoughness={0.38}
             />
           </mesh>
           <mesh geometry={cardFaceGeo} position={[0, 0, -CARD_FACE_Z]} rotation={[0, Math.PI, 0]}>
-            <meshPhysicalMaterial
+            <meshStandardMaterial
               map={textures.platinumBackColor}
               normalMap={textures.platinumNormal}
               normalScale={CARD_BACK_NORMAL_SCALE}
@@ -435,8 +429,6 @@ export function FinancialStudioScene({
               metalness={1.0}
               roughness={1.0}
               envMapIntensity={1.05}
-              clearcoat={0.04}
-              clearcoatRoughness={0.40}
             />
           </mesh>
         </group>

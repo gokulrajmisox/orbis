@@ -120,10 +120,10 @@ export default function AppShell() {
             <AnimatePresence mode="wait" initial={fromLanding}>
               <motion.div
                 key={location.pathname}
-                initial={{ opacity: 0, y: fromLanding ? 18 : 8 }}
+                initial={fromLanding ? { opacity: 0, y: 14 } : { opacity: 0 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: fromLanding ? 0.7 : 0.28, ease: [0.16, 1, 0.3, 1], delay: fromLanding ? 0.15 : 0 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: fromLanding ? 0.55 : 0.2, ease: [0.16, 1, 0.3, 1], delay: fromLanding ? 0.1 : 0 }}
               >
                 <Suspense fallback={<PageFallback />}>{outlet && cloneElement(outlet as ReactElement)}</Suspense>
               </motion.div>

@@ -130,12 +130,14 @@ export function Popover({
   anchor,
   children,
   className,
+  mobileFullWidth = false,
 }: {
   open: boolean
   onClose: () => void
   anchor: ReactNode
   children: ReactNode
   className?: string
+  mobileFullWidth?: boolean
 }) {
   const root = useRef<HTMLDivElement>(null)
   useOnClickOutside(root, onClose, open)
@@ -159,7 +161,13 @@ export function Popover({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-            className={cn('absolute right-0 z-50 mt-2 origin-top-right rounded-[10px] border border-line bg-surface shadow-float', className)}
+            className={cn(
+              'z-50 rounded-[10px] border border-line bg-surface shadow-float',
+              mobileFullWidth
+                ? 'max-sm:fixed max-sm:inset-x-3 max-sm:top-16 sm:absolute sm:right-0 sm:mt-2 sm:origin-top-right'
+                : 'absolute right-0 mt-2 origin-top-right',
+              className,
+            )}
           >
             {children}
           </motion.div>
@@ -184,8 +192,17 @@ export function Segmented<V extends string>({
   className?: string
 }) {
   const layoutId = useId()
+  const wrapMobile = options.length > 3
   return (
-    <div role="tablist" aria-label={label} className={cn('app-scroll flex max-w-full gap-0.5 overflow-x-auto rounded-[8px] bg-paper-2 p-[3px]', className)}>
+    <div
+      role="tablist"
+      aria-label={label}
+      className={cn(
+        'app-scroll flex max-w-full rounded-[8px] bg-paper-2 p-[3px]',
+        wrapMobile ? 'flex-wrap gap-1 sm:flex-nowrap sm:gap-0.5 sm:overflow-x-auto' : 'gap-0.5 overflow-x-auto',
+        className,
+      )}
+    >
       {options.map((o) => {
         const selected = o.value === value
         return (

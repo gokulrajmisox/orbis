@@ -48,33 +48,36 @@ function heightCanvasToNormalTexture(
   const ctx = canvas.getContext('2d')!
   const src = ctx.getImageData(0, 0, w, h).data
   const dst = new Uint8Array(w * h * 4)
-
-  const sample = (x: number, y: number) => {
-    const cx = Math.max(0, Math.min(w - 1, x))
-    const cy = Math.max(0, Math.min(h - 1, y))
-    return src[(cy * w + cx) * 4] / 255
-  }
+  const w1 = w - 1
+  const h1 = h - 1
 
   for (let y = 0; y < h; y++) {
+    const ym = (y > 0 ? y - 1 : 0) * w
+    const y0 = y * w
+    const yp = (y < h1 ? y + 1 : h1) * w
+    const dstRowOffset = (h1 - y) * w * 4
+
     for (let x = 0; x < w; x++) {
-      const tl = sample(x - 1, y - 1)
-      const t = sample(x, y - 1)
-      const tr = sample(x + 1, y - 1)
-      const l = sample(x - 1, y)
-      const r = sample(x + 1, y)
-      const bl = sample(x - 1, y + 1)
-      const b = sample(x, y + 1)
-      const br = sample(x + 1, y + 1)
+      const xm = x > 0 ? x - 1 : 0
+      const xp = x < w1 ? x + 1 : w1
 
-      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength
-      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength
-      const dz = 1.0
-      const invLen = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz)
+      const tl = src[(ym + xm) * 4]
+      const t = src[(ym + x) * 4]
+      const tr = src[(ym + xp) * 4]
+      const l = src[(y0 + xm) * 4]
+      const r = src[(y0 + xp) * 4]
+      const bl = src[(yp + xm) * 4]
+      const b = src[(yp + x) * 4]
+      const br = src[(yp + xp) * 4]
 
-      const idx = ((h - 1 - y) * w + x) * 4
+      const dx = ((tr + 2 * r + br - (tl + 2 * l + bl)) * strength) / 255
+      const dy = ((bl + 2 * b + br - (tl + 2 * t + tr)) * strength) / 255
+      const invLen = 1 / Math.sqrt(dx * dx + dy * dy + 1.0)
+
+      const idx = dstRowOffset + x * 4
       dst[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255)
       dst[idx + 1] = Math.round((dy * invLen * 0.5 + 0.5) * 255)
-      dst[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255)
+      dst[idx + 2] = Math.round((invLen * 0.5 + 0.5) * 255)
       dst[idx + 3] = 255
     }
   }
@@ -218,31 +221,23 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   pm.fillStyle = 'rgb(220,220,220)'
   pm.fillRect(0, 0, PW, PH)
 
-  // Smooth anti-aliased brushed platinum grain in albedo & roughness ONLY (zero 1px height striping)
-  pc.save()
-  pc.filter = 'blur(1.2px)'
-  for (let i = 0; i < 420; i++) {
+  // Fast brushed platinum grain in albedo & roughness (zero per-rect Skia ctx.filter blurs)
+  for (let i = 0; i < 220; i++) {
     const y = rand() * CH
-    const h = 2 + rand() * 2.5
+    const h = 1.5 + rand() * 2.5
     const x = rand() * (CW * 0.35)
     const w = CW * (0.45 + rand() * 0.55)
-    pc.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.032)' : 'rgba(12,14,18,0.028)'
+    pc.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.026)' : 'rgba(12,14,18,0.022)'
     pc.fillRect(x, y, w, h)
   }
-  pc.restore()
-  pc.filter = 'none'
 
-  pr.save()
-  pr.filter = 'blur(1.5px)'
-  for (let i = 0; i < 280; i++) {
+  for (let i = 0; i < 160; i++) {
     const y = rand() * PH
-    const h = 2 + rand() * 2.5
-    const rv = Math.floor(52 + rand() * 26)
-    pr.fillStyle = `rgb(${rv},${rv},${rv})`
+    const h = 1.5 + rand() * 2.5
+    const rv = Math.floor(60 + rand() * 24)
+    pr.fillStyle = `rgba(${rv},${rv},${rv},0.45)`
     pr.fillRect(0, y, PW, h)
   }
-  pr.restore()
-  pr.filter = 'none'
 
   // Restrained hairline micro-scratches across height & roughness maps
   ph.strokeStyle = 'rgba(116, 116, 116, 0.22)'
@@ -320,19 +315,15 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
     const rx = PW * 0.084
     const ry = PH * 0.172
     ph.save()
-    ph.filter = 'blur(1.8px)'
-    ph.fillStyle = 'rgb(154, 154, 154)'
+    const medGrad = ph.createRadialGradient(mcx, mcy, rx * 0.15, mcx, mcy, ry)
+    medGrad.addColorStop(0, 'rgb(196, 196, 196)')
+    medGrad.addColorStop(0.75, 'rgb(154, 154, 154)')
+    medGrad.addColorStop(1, 'rgb(134, 134, 134)')
+    ph.fillStyle = medGrad
     ph.beginPath()
     ph.ellipse(mcx, mcy, rx, ry, 0, 0, Math.PI * 2)
     ph.fill()
-    ph.fillStyle = 'rgb(208, 208, 208)'
-    ph.beginPath()
-    ph.arc(mcx, mcy, rx * 0.14, 0, Math.PI * 2)
-    ph.fill()
-    ph.restore()
-    ph.filter = 'none'
 
-    ph.save()
     ph.strokeStyle = 'rgb(206, 206, 206)'
     ph.lineWidth = 1.6
     ph.beginPath()
@@ -478,11 +469,11 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   gm.fillStyle = 'rgb(215,215,215)'
   gm.fillRect(0, 0, S, S)
 
-  for (let i = 0; i < 3600; i++) {
+  for (let i = 0; i < 650; i++) {
     const px = rand() * S
     const py = rand() * S
-    const r = 1 + rand() * 3.0
-    gc.fillStyle = rand() > 0.5 ? 'rgba(248, 214, 126, 0.08)' : 'rgba(64, 44, 12, 0.11)'
+    const r = 1.2 + rand() * 3.0
+    gc.fillStyle = rand() > 0.5 ? 'rgba(248, 214, 126, 0.11)' : 'rgba(64, 44, 12, 0.14)'
     gc.beginPath()
     gc.arc(px, py, r, 0, Math.PI * 2)
     gc.fill()
@@ -529,10 +520,8 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
     ctx: CanvasRenderingContext2D,
     bladeCol: string,
     hiltCol: string,
-    softBlur = false,
   ) => {
     ctx.save()
-    if (softBlur) ctx.filter = 'blur(2.5px)'
     for (const dir of [-1, 1]) {
       ctx.save()
       ctx.translate(C, C + 18)
@@ -551,10 +540,9 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
       ctx.restore()
     }
     ctx.restore()
-    ctx.filter = 'none'
   }
   drawSabers(gc, '#ecc45e', '#cf9e36')
-  drawSabers(gh, 'rgb(206,206,206)', 'rgb(188,188,188)', true)
+  drawSabers(gh, 'rgb(206,206,206)', 'rgb(188,188,188)')
   drawSabers(gr, 'rgb(52,52,52)', 'rgb(64,64,64)')
   drawSabers(gm, 'rgb(246,246,246)', 'rgb(238,238,238)')
 
@@ -564,13 +552,10 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
     raisedFill: string | CanvasGradient,
     midFill: string,
     recessFill: string,
-    softBlur = false,
   ) => {
     ctx.save()
     ctx.translate(C, C - 12)
 
-    ctx.save()
-    if (softBlur) ctx.filter = 'blur(2.5px)'
     ctx.fillStyle = raisedFill
     ctx.beginPath()
     ctx.arc(0, -48, 148, Math.PI * 0.92, Math.PI * 0.08, false)
@@ -581,8 +566,6 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
     ctx.bezierCurveTo(-128, 78, -156, 36, -148, -48)
     ctx.closePath()
     ctx.fill()
-    ctx.restore()
-    ctx.filter = 'none'
 
     // Raised golden brow ridge
     ctx.strokeStyle = midFill
@@ -642,7 +625,7 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   skullBumpGrad.addColorStop(0, 'rgb(250,250,250)')
   skullBumpGrad.addColorStop(0.72, 'rgb(220,220,220)')
   skullBumpGrad.addColorStop(1, 'rgb(172,172,172)')
-  drawSkull(gh, skullBumpGrad, 'rgb(212,212,212)', 'rgb(52,52,52)', true)
+  drawSkull(gh, skullBumpGrad, 'rgb(212,212,212)', 'rgb(52,52,52)')
 
   drawSkull(gr, 'rgb(46,46,46)', 'rgb(60,60,60)', 'rgb(142,142,142)')
   drawSkull(gm, 'rgb(250,250,250)', 'rgb(240,240,240)', 'rgb(180,180,180)')
@@ -843,35 +826,32 @@ export function createLuxuryStudioTextures(): LuxuryStudioTextures {
   ir.fillStyle = 'rgb(232,232,232)' // ~0.91 matte paper roughness
   ir.fillRect(0, 0, IW, IH)
 
-  // Organic subtle paper fibers across albedo, height & roughness
-  for (let i = 0; i < 2400; i++) {
+  // Batched paper fibers across albedo, height & roughness (4 total paths vs 7,200)
+  ictx.lineWidth = 0.9
+  ih.lineWidth = 1.0
+  ir.lineWidth = 1.0
+  ictx.strokeStyle = 'rgba(110, 100, 84, 0.12)'
+  ih.strokeStyle = 'rgba(138, 138, 138, 0.32)'
+  ir.strokeStyle = 'rgba(238, 238, 238, 0.28)'
+  ictx.beginPath()
+  ih.beginPath()
+  ir.beginPath()
+  for (let i = 0; i < 420; i++) {
     const x = rand() * IW
     const y = rand() * IH
     const ang = rand() * Math.PI * 2
-    const len = 6 + rand() * 18
-    ictx.strokeStyle = rand() > 0.5 ? 'rgba(110, 100, 84, 0.11)' : 'rgba(248, 244, 236, 0.12)'
-    ictx.lineWidth = 0.9
-    ictx.beginPath()
+    const x2 = x + Math.cos(ang) * (8 + rand() * 18)
+    const y2 = y + Math.sin(ang) * (8 + rand() * 18)
     ictx.moveTo(x, y)
-    ictx.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len)
-    ictx.stroke()
-
-    const hv = rand() > 0.5 ? 138 : 118
-    ih.strokeStyle = `rgba(${hv},${hv},${hv},0.32)`
-    ih.lineWidth = 1.0
-    ih.beginPath()
+    ictx.lineTo(x2, y2)
     ih.moveTo(x, y)
-    ih.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len)
-    ih.stroke()
-
-    const rv = rand() > 0.5 ? 238 : 224
-    ir.strokeStyle = `rgba(${rv},${rv},${rv},0.28)`
-    ir.lineWidth = 1.0
-    ir.beginPath()
+    ih.lineTo(x2, y2)
     ir.moveTo(x, y)
-    ir.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len)
-    ir.stroke()
+    ir.lineTo(x2, y2)
   }
+  ictx.stroke()
+  ih.stroke()
+  ir.stroke()
 
   // Subtle horizontal fold crease line across middle
   const creaseGrad = ictx.createLinearGradient(0, IH * 0.48, 0, IH * 0.52)

@@ -4,7 +4,6 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { ArrowRight, CheckCircle2, Copy, TriangleAlert } from 'lucide-react'
-import { Area, AreaChart, ResponsiveContainer } from 'recharts'
 import { OrbisWordmark } from '../components/Brand'
 import { exceptions, invoices, reconResults, transactions } from '../data/mock/dataset'
 import { weeklyActivity } from '../data/mock/analytics'
@@ -20,6 +19,7 @@ import { useLandingStore, type ActiveCaseKey } from './scrollStore'
 gsap.registerPlugin(ScrollTrigger)
 
 const OrbitalCanvas = lazy(() => import('./scene/OrbitalCanvas'))
+const LandingClarityChart = lazy(() => import('./LandingClarityChart'))
 
 const NAV_ITEMS = [
   { id: 'scene-01', label: 'CORE', sceneRange: [0, 1] },
@@ -461,16 +461,16 @@ export default function Landing() {
               </div>
 
               <div className="overflow-hidden rounded-[12px] border border-warm/20 bg-paper text-ink shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)]">
-                <div className="grid grid-cols-2 divide-x divide-y divide-line border-b border-line sm:grid-cols-4 sm:divide-y-0">
+                <div className="grid grid-cols-1 divide-y divide-line border-b border-line min-[460px]:grid-cols-2 min-[460px]:divide-x lg:grid-cols-4 lg:divide-y-0">
                   {[
                     ['Invoices processed', integer(overview.totalInvoices)],
                     ['Match rate', pct(overview.matchRate)],
                     ['Open balance', money(overview.outstanding)],
                     ['Discrepancy delta', money(overview.discrepancyAmount)],
                   ].map(([label, val]) => (
-                    <div key={label} className="p-5 sm:p-6">
-                      <span className="eyebrow text-ink-3">{label}</span>
-                      <p className="tnum mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink sm:text-[26px]">{val}</p>
+                    <div key={label} className="min-w-0 p-4 sm:p-6">
+                      <span className="eyebrow block text-ink-3">{label}</span>
+                      <p className="tnum mt-2 text-[20px] font-semibold tracking-[-0.03em] text-ink sm:text-[24px]">{val}</p>
                     </div>
                   ))}
                 </div>
@@ -480,17 +480,13 @@ export default function Landing() {
                     <span className="font-mono text-[11.5px] text-accent">Aligned</span>
                   </div>
                   <div className="h-[150px] w-full min-w-0">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={miniSeries} margin={{ top: 4, right: 0, left: 0, bottom: 0 }}>
-                        <defs>
-                          <linearGradient id="landing-grad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#4d4fd6" stopOpacity={0.25} />
-                            <stop offset="100%" stopColor="#4d4fd6" stopOpacity={0.0} />
-                          </linearGradient>
-                        </defs>
-                        <Area type="monotone" dataKey="matched" stroke="#4d4fd6" strokeWidth={2} fill="url(#landing-grad)" isAnimationActive={false} />
-                      </AreaChart>
-                    </ResponsiveContainer>
+                    {activeScene >= 3 ? (
+                      <Suspense fallback={<div className="h-full w-full rounded bg-paper-2/60" />}>
+                        <LandingClarityChart data={miniSeries} />
+                      </Suspense>
+                    ) : (
+                      <div className="h-full w-full rounded bg-paper-2/60" />
+                    )}
                   </div>
                 </div>
               </div>

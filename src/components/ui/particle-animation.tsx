@@ -104,6 +104,7 @@ export function ParticleAnimation({
     let height = 1
     let maskScale = 0.25
     let isVisible = false
+    let hasBaked = false
     let rafId: number | undefined
     let frameCount = 0
     const startTime = performance.now()
@@ -174,7 +175,12 @@ export function ParticleAnimation({
       maskCanvas.width = Math.max(1, Math.round(width * maskScale))
       maskCanvas.height = Math.max(1, Math.round(height * maskScale))
 
-      bakeBackground()
+      if (isVisible) {
+        bakeBackground()
+        hasBaked = true
+      } else {
+        hasBaked = false
+      }
     }
 
     const stopLoop = () => {
@@ -205,6 +211,11 @@ export function ParticleAnimation({
       if (cursorRef.current) {
         cursorRef.current.style.setProperty('--x', `${mouse.smoothX}px`)
         cursorRef.current.style.setProperty('--y', `${mouse.smoothY}px`)
+      }
+
+      if (isVisible && !hasBaked) {
+        bakeBackground()
+        hasBaked = true
       }
 
       // 1. Render gooey metaballs on tiny 0.25x offscreen canvas (~316 KB)
@@ -308,6 +319,10 @@ export function ParticleAnimation({
     const io = new IntersectionObserver(
       ([entry]) => {
         isVisible = !!entry?.isIntersecting
+        if (isVisible && !hasBaked) {
+          bakeBackground()
+          hasBaked = true
+        }
         if (!isVisible) {
           mouse.inside = false
           stopLoop()

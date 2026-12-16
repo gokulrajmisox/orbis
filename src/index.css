@@ -169,11 +169,9 @@
   position: relative;
   background: linear-gradient(
     180deg,
-    rgba(254, 253, 251, 0.91) 0%,
-    rgba(252, 250, 246, 0.87) 100%
+    rgba(254, 253, 251, 0.96) 0%,
+    rgba(252, 250, 246, 0.93) 100%
   );
-  backdrop-filter: blur(10px) saturate(115%);
-  -webkit-backdrop-filter: blur(10px) saturate(115%);
   border: 1px solid rgba(36, 40, 74, 0.10);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
@@ -225,11 +223,14 @@
 
 @media (max-width: 767px) {
   .glass-primary,
-  .glass-secondary,
-  .glass-ledger,
+  .glass-secondary {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: rgba(253, 252, 249, 0.92);
+  }
   .glass-dark {
-    backdrop-filter: blur(10px) saturate(120%);
-    -webkit-backdrop-filter: blur(10px) saturate(120%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 
@@ -248,10 +249,10 @@
 
 /* staggered row / item entrance */
 @keyframes row-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0.01; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
-.row-in { animation: row-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both; }
+.row-in { animation: row-in 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
 
 /* Recharts polish */
 .recharts-cartesian-axis-tick-value { font-family: var(--font-mono); font-size: 11px; fill: var(--color-ink-3); font-feature-settings: "zero", "tnum"; }

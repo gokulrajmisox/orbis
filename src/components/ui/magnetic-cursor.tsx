@@ -82,7 +82,16 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
   }, [magneticFactor, speedMultiplier, maxScaleX, maxScaleY, cursorSize, lerpAmount, hoverPadding])
 
   useEffect(() => {
-    setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0)
+    const check = () =>
+      setIsTouchDevice(
+        'ontouchstart' in window ||
+          navigator.maxTouchPoints > 0 ||
+          window.matchMedia('(pointer: coarse), (hover: none), (max-width: 767px)').matches,
+      )
+    check()
+    const mql = window.matchMedia('(max-width: 767px)')
+    mql.addEventListener('change', check)
+    return () => mql.removeEventListener('change', check)
   }, [])
 
   useEffect(() => {
@@ -172,6 +181,10 @@ export const MagneticCursor: FC<MagneticCursorProps> = ({
     const onMouseMove = (event: PointerEvent) => {
       const state = cursorStateRef.current
       if (!state) return
+      if (event.pointerType && event.pointerType !== 'mouse') {
+        gsap.set(cursorEl, { opacity: 0 })
+        return
+      }
 
       state.pos.target.x = event.clientX
       state.pos.target.y = event.clientY

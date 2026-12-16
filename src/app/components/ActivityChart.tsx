@@ -78,7 +78,7 @@ export function ActivityChart({
       ) : (
         <div className="w-full min-w-0" style={{ height }}>
           <ResponsiveContainer width="100%" height="100%">
-            <ComposedChart data={sliced} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+            <ComposedChart data={sliced} margin={{ top: 8, right: 18, left: -18, bottom: 0 }}>
               <defs>
                 <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stopColor="#4d4fd6" stopOpacity={0.22} />
@@ -91,6 +91,7 @@ export function ActivityChart({
                 axisLine={false}
                 tickLine={false}
                 minTickGap={24}
+                padding={{ left: 4, right: 8 }}
                 tick={{ fill: '#5f5e65', fontSize: 10.5 }}
               />
               <YAxis axisLine={false} tickLine={false} allowDecimals={false} tick={{ fill: '#5f5e65', fontSize: 10.5 }} />

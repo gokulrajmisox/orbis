@@ -53,7 +53,7 @@ export default function OrbitalCanvas({ mode = 'desktop' }: { mode?: 'desktop' |
 
           <Suspense fallback={null}>
             {/* Commercial watch & jewellery studio softboxes + front fill bounce cards */}
-            <Environment resolution={256} frames={1}>
+            <Environment resolution={128} frames={1}>
               <Lightformer form="rect" intensity={0.85} color="#e6ebf2" position={[0, 0.8, 7.5]} scale={[14, 10, 1]} />
               <Lightformer form="rect" intensity={1.85} color="#f5f1e8" position={[0, 7.5, 1.5]} rotation={[Math.PI / 2, 0, 0]} scale={[14, 4, 1]} />
               <Lightformer form="rect" intensity={2.4} color="#f2f6fc" position={[1.5, 3.2, 5.5]} rotation={[0.35, -0.25, 0]} scale={[11, 1.2, 1]} />

@@ -32,9 +32,9 @@ export function Panel({
     <GlassSurface id={id} variant={surface} interactive={interactive} className={cn('min-w-0', className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-ink/[0.07] px-4 py-3.5 sm:px-5">
-          <div className="flex min-w-0 items-baseline gap-3">
-            {title && <h2 className="truncate text-[14px] font-semibold tracking-[-0.015em]">{title}</h2>}
-            {meta && <span className="truncate text-[12px] opacity-70">{meta}</span>}
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+            {title && <h2 className="text-[14px] font-semibold tracking-[-0.015em]">{title}</h2>}
+            {meta && <span className="text-[12px] leading-snug opacity-70">{meta}</span>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
@@ -76,7 +76,7 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
 export function DemoBadge({ className }: { className?: string }) {
   return (
     <span
-      className={cn('inline-flex h-[22px] items-center gap-1.5 rounded-full border border-dashed border-line-3 px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3', className)}
+      className={cn('inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-dashed border-line-3 px-2 font-mono text-[10px] uppercase tracking-[0.12em] text-ink-3', className)}
       title="All figures in this workspace are generated sample data. No real financial processing takes place."
     >
       <span className="size-1.5 rounded-full bg-accent" aria-hidden />

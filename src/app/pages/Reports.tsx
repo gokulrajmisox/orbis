@@ -4,7 +4,7 @@ import { Download } from 'lucide-react'
 import type { ExceptionType, ReconRun } from '../../data/types'
 import { downloadCsv } from '../../lib/csv'
 import { date, integer, money, pct } from '../../lib/format'
-import { useReducedMotion, useResource } from '../../lib/hooks'
+import { useMediaQuery, useReducedMotion, useResource } from '../../lib/hooks'
 import { repository } from '../../services/repository'
 import { toast } from '../../state/review'
 import { Button } from '../../components/ui/Button'
@@ -28,6 +28,7 @@ export default function Reports() {
   const exceptionsRes = useResource(repository.getExceptions)
   const runsRes = useResource(repository.getRuns)
   const reduced = useReducedMotion()
+  const isNarrowMobile = useMediaQuery('(max-width: 479px)')
 
   const breakdown = useMemo(() => {
     const list = exceptionsRes.data ?? []
@@ -152,16 +153,23 @@ export default function Reports() {
           <ActivityChart data={activity.data} loading={activity.loading} title="Reconciliation throughput" allowRange={false} />
         </div>
 
-        <Panel title="Exception breakdown" surface="primary" interactive meta="By category & exposure" className="lg:col-span-5" bodyClassName="p-4 sm:p-5">
+        <Panel title="Exception breakdown" surface="primary" interactive meta="By category & exposure" className="overflow-hidden lg:col-span-5" bodyClassName="p-4 sm:p-5">
           {exceptionsRes.loading ? (
             <div className="skeleton h-[260px] w-full" />
           ) : (
             <div className="space-y-4">
-              <div className="h-[150px] w-full min-w-0">
+              <div className="h-[150px] w-full min-w-0 overflow-hidden">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={breakdown} layout="vertical" margin={{ top: 0, right: 12, left: 4, bottom: 0 }}>
+                  <BarChart data={breakdown} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
                     <XAxis type="number" hide />
-                    <YAxis type="category" dataKey="label" width={132} axisLine={false} tickLine={false} tick={{ fill: '#36363c', fontSize: 11.5 }} />
+                    <YAxis
+                      type="category"
+                      dataKey="label"
+                      width={isNarrowMobile ? 96 : 124}
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fill: '#36363c', fontSize: isNarrowMobile ? 10.5 : 11.5 }}
+                    />
                     <Tooltip
                       cursor={{ fill: '#efece5' }}
                       content={({ active, payload }) => {
@@ -188,12 +196,12 @@ export default function Reports() {
 
               <div className="divide-y divide-line border-t border-line pt-2 text-[12.5px]">
                 {breakdown.map((b) => (
-                  <div key={b.type} className="flex items-center justify-between gap-3 py-2">
+                  <div key={b.type} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
                     <span className="inline-flex items-center gap-2 text-ink-2">
-                      <span className="size-2 rounded-full" style={{ backgroundColor: b.color }} aria-hidden />
+                      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: b.color }} aria-hidden />
                       {b.label}
                     </span>
-                    <span className="tnum font-mono text-ink">
+                    <span className="tnum font-mono text-[12px] text-ink">
                       {b.count} <span className="text-ink-3">({pct(b.share, 0)})</span> · {money(b.amount)}
                     </span>
                   </div>

@@ -16,7 +16,7 @@ export interface MetricItem {
 export function MetricStrip({ items, loading }: { items: MetricItem[]; loading?: boolean }) {
   return (
     <div
-      className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      className="grid grid-cols-1 gap-3 min-[460px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5"
       aria-label="Key metrics"
     >
       {loading
@@ -32,15 +32,15 @@ export function MetricStrip({ items, loading }: { items: MetricItem[]; loading?:
               <GlassSurface
                 variant="primary"
                 interactive
-                className="row-in flex h-full flex-col justify-between p-4 hover:-translate-y-0.5 sm:p-5"
+                className="row-in flex h-full min-w-0 flex-col justify-between p-4 hover:-translate-y-0.5 sm:p-5"
                 style={{ animationDelay: `${i * 40}ms` }}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="eyebrow text-ink-3">{m.label}</span>
-                  {m.to && <ArrowUpRight size={13} className="text-ink-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />}
+                  {m.to && <ArrowUpRight size={13} className="shrink-0 text-ink-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />}
                 </div>
                 <div className="mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <span className="tnum text-[20px] font-semibold tracking-[-0.03em] text-ink sm:text-[22px] xl:text-[24px]">{m.value}</span>
+                  <span className="tnum text-[19px] font-semibold tracking-[-0.03em] text-ink sm:text-[22px] xl:text-[24px]">{m.value}</span>
                   {m.trend && (
                     <span
                       className={cn(
@@ -52,7 +52,7 @@ export function MetricStrip({ items, loading }: { items: MetricItem[]; loading?:
                     </span>
                   )}
                 </div>
-                {m.sub && <p className="mt-1.5 truncate text-[12px] text-ink-3">{m.sub}</p>}
+                {m.sub && <p className="mt-1.5 text-[12px] leading-snug text-ink-3">{m.sub}</p>}
               </GlassSurface>
             )
             return m.to ? (

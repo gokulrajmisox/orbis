@@ -38,13 +38,13 @@ export function RecordComparison({
             <span className="tnum font-mono text-[11.5px] text-silver">Confidence {pct(confidence, 0)}</span>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-3 text-[12.5px]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
           {invoice && transaction ? (
             <>
               <span className={cn('tnum font-mono', hasAmountDiff ? 'font-medium text-[#f0b468]' : 'text-ice')}>
                 Amount Δ {hasAmountDiff ? signedMoney(amountDelta) : '₹0.00'}
               </span>
-              <span className="text-warm/25" aria-hidden>
+              <span className="hidden text-warm/25 min-[440px]:inline" aria-hidden>
                 ·
               </span>
               <span className="tnum font-mono text-silver">
