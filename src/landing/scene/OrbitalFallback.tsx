@@ -1,7 +1,16 @@
+import { useEffect } from 'react'
+import { useBootStore } from '../../state/boot'
+
 /**
  * Pure #050505 black luxury fallback when WebGL is unavailable.
  */
-export function OrbitalFallback() {
+export function OrbitalFallback({ reportReady = false }: { reportReady?: boolean }) {
+  useEffect(() => {
+    if (reportReady) {
+      useBootStore.getState().mark({ envReady: true, assetsReady: true })
+    }
+  }, [reportReady])
+
   return (
     <div
       className="h-full w-full bg-[#050505]"

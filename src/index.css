@@ -289,7 +289,56 @@
 }
 
 /* ── Motion & accessibility fallbacks ───────────────────────── */
+@keyframes preloader-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes preloader-sheen {
+  0%,
+  100% {
+    background-position: 120% 50%;
+  }
+  50% {
+    background-position: -20% 50%;
+  }
+}
+
+.preloader-orbit-ring {
+  animation: preloader-orbit 9s linear infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.preloader-metal-text {
+  background-image: linear-gradient(
+    112deg,
+    #888d97 0%,
+    #d4d8df 28%,
+    #f2eee4 48%,
+    #dec072 54%,
+    #d4d8df 64%,
+    #7f848e 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: preloader-sheen 6.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .preloader-orbit-ring {
+    animation: none !important;
+  }
+  .preloader-metal-text {
+    animation: none !important;
+    background-position: 48% 50% !important;
+  }
   .orbis-particle-char {
     animation: none !important;
     scale: 1 1 !important;
@@ -300,6 +349,10 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+html.reduce-motion .preloader-orbit-ring,
+html.reduce-motion .preloader-metal-text {
+  animation: none !important;
 }
 html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
   animation-duration: 0.001ms !important;

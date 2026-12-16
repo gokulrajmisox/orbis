@@ -4,6 +4,7 @@ import { Environment, Lightformer } from '@react-three/drei'
 import * as THREE from 'three'
 import { gpuTier, hasWebGL } from '../../lib/device'
 import { useReducedMotion } from '../../lib/hooks'
+import { useBootStore } from '../../state/boot'
 import { FinancialStudioScene } from './FinancialStudioScene'
 import { OrbitalFallback } from './OrbitalFallback'
 
@@ -25,18 +26,21 @@ export default function OrbitalCanvas({ mode = 'desktop' }: { mode?: 'desktop' |
   const reduced = useReducedMotion()
   const isMobile = mode === 'mobile'
 
-  if (!hasWebGL()) return <OrbitalFallback />
+  if (!hasWebGL()) return <OrbitalFallback reportReady />
 
   const tier = gpuTier()
   const highTier = tier === 'high' && !isMobile
 
   return (
-    <WebGLErrorBoundary fallback={<OrbitalFallback />}>
+    <WebGLErrorBoundary fallback={<OrbitalFallback reportReady />}>
       <div className="h-full w-full" aria-hidden>
         <Canvas
           frameloop="demand"
           dpr={highTier ? [1, 1.5] : [1, 1.25]}
           camera={{ position: isMobile ? [0, 0.08, 5.6] : [0, 0.14, 6.4], fov: isMobile ? 38 : 35, near: 0.1, far: 45 }}
+          onCreated={() => {
+            useBootStore.getState().mark({ envReady: true })
+          }}
           gl={{
             antialias: true,
             powerPreference: 'high-performance',

@@ -14,6 +14,7 @@ import { computeOverview } from '../services/repository'
 import { MagneticCursor } from '@/components/ui/magnetic-cursor'
 import { ParticleAnimation } from '@/components/ui/particle-animation'
 import { OrbitalFallback } from './scene/OrbitalFallback'
+import { useBootStore } from '../state/boot'
 import { useLandingStore, type ActiveCaseKey } from './scrollStore'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -37,6 +38,8 @@ export default function Landing() {
   const [activeCase, setActiveCase] = useState<ActiveCaseKey>('matched')
   const [veilVisible, setVeilVisible] = useState(false)
   const coinGateway = useLandingStore((s) => s.coinGateway)
+  const bootPhase = useBootStore((s) => s.phase)
+  const heroRevealed = bootPhase !== 'loading'
 
   const overview = useMemo(() => computeOverview(), [])
   const miniSeries = useMemo(() => weeklyActivity(reconResults, exceptions, 14), [])
@@ -60,6 +63,7 @@ export default function Landing() {
 
   // Smooth scroll + ScrollTrigger progress sync (zero text parallax/distortion)
   useEffect(() => {
+    useBootStore.getState().mark({ routeReady: true })
     useLandingStore.setState({ entering: false, progress: 0, scene: 0, coinGateway: 0, activeCase: 'matched' })
 
     let lenis: Lenis | null = null
@@ -89,6 +93,8 @@ export default function Landing() {
         },
       })
     }, rootRef)
+
+    useBootStore.getState().mark({ interactionsReady: true })
 
     return () => {
       ctx.revert()
@@ -206,7 +212,13 @@ export default function Landing() {
             className="relative flex min-h-[100svh] flex-col justify-center px-5 pb-12 pt-24 sm:px-8 lg:px-14"
           >
             <div className="mx-auto w-full max-w-[1360px]">
-              <div className="rounded-[12px] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6">
+              <div
+                className="rounded-[12px] transition-[opacity,transform] duration-[850ms] ease-[cubic-bezier(0.16,1,0.3,1)] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6"
+                style={{
+                  opacity: heroRevealed ? 1 : 0,
+                  transform: heroRevealed || reduced ? 'translate3d(0,0,0)' : 'translate3d(0,14px,0)',
+                }}
+              >
                 <div className="mb-6 flex items-center gap-4">
                   <p className="eyebrow text-silver">Autonomous Financial Operations</p>
                   <span className="h-px w-16 bg-warm/20" aria-hidden />
@@ -260,7 +272,13 @@ export default function Landing() {
           {/* ── 02 · FRAGMENTED FINANCIAL RECORDS ─────────────────────── */}
           <section id="scene-02" className="relative flex min-h-[100svh] flex-col justify-center px-5 py-24 sm:px-8 lg:px-14">
             <div className="mx-auto w-full max-w-[1360px]">
-              <div className="rounded-[12px] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6">
+              <div
+                className="rounded-[12px] transition-[opacity,transform] duration-[850ms] ease-[cubic-bezier(0.16,1,0.3,1)] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6"
+                style={{
+                  opacity: heroRevealed ? 1 : 0,
+                  transform: heroRevealed || reduced ? 'translate3d(0,0,0)' : 'translate3d(0,14px,0)',
+                }}
+              >
                 <p className="eyebrow mb-4 text-ice">02 / Fragmented Financial Records</p>
                 <h2 className="font-serif text-[clamp(2.5rem,5.2vw,4.9rem)] font-normal uppercase leading-[0.96] tracking-[-0.02em] text-warm">
                   FINANCIAL OPERATIONS.
@@ -293,7 +311,13 @@ export default function Landing() {
           {/* ── 03 · INTELLIGENT RECONCILIATION ───────────────────────── */}
           <section id="scene-03" className="relative flex min-h-[100svh] flex-col justify-center px-5 py-24 sm:px-8 lg:px-14">
             <div className="mx-auto w-full max-w-[1360px]">
-              <div className="rounded-[12px] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6">
+              <div
+                className="rounded-[12px] transition-[opacity,transform] duration-[850ms] ease-[cubic-bezier(0.16,1,0.3,1)] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6"
+                style={{
+                  opacity: heroRevealed ? 1 : 0,
+                  transform: heroRevealed || reduced ? 'translate3d(0,0,0)' : 'translate3d(0,14px,0)',
+                }}
+              >
                 <p className="eyebrow mb-3 text-ice">03 / Intelligent Reconciliation</p>
                 <h2 className="font-serif text-[clamp(2.3rem,4.8vw,4.4rem)] font-normal uppercase leading-[0.96] tracking-[-0.02em] text-warm">
                   Two ledgers.
@@ -325,7 +349,13 @@ export default function Landing() {
           {/* ── 04 · FINANCIAL INTELLIGENCE ───────────────────────────── */}
           <section id="scene-04" className="relative flex min-h-[100svh] flex-col justify-center px-5 py-24 sm:px-8 lg:px-14">
             <div className="mx-auto w-full max-w-[1360px]">
-              <div className="rounded-[12px] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6">
+              <div
+                className="rounded-[12px] transition-[opacity,transform] duration-[850ms] ease-[cubic-bezier(0.16,1,0.3,1)] md:max-w-[46%] md:bg-[radial-gradient(ellipse_at_left_center,rgba(5,5,5,0.84)_0%,rgba(5,5,5,0.52)_60%,transparent_100%)] md:py-4 md:pr-6"
+                style={{
+                  opacity: heroRevealed ? 1 : 0,
+                  transform: heroRevealed || reduced ? 'translate3d(0,0,0)' : 'translate3d(0,14px,0)',
+                }}
+              >
                 <p className="eyebrow mb-3 text-ice">04 / Financial Intelligence</p>
                 <h2 className="font-serif text-[clamp(2.3rem,4.6vw,4.2rem)] font-normal uppercase leading-[0.96] tracking-[-0.02em] text-warm">
                   Every anomaly,

@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows } from '@react-three/drei'
 import gsap from 'gsap'
 import * as THREE from 'three'
+import { useBootStore } from '../../state/boot'
 import { useLandingStore } from '../scrollStore'
 import { createLuxuryStudioTextures } from './textures'
 import { buildMasterTimeline, createSceneRigState } from './timeline'
@@ -238,23 +239,34 @@ export function FinancialStudioScene({
 
   useEffect(() => {
     invalidate()
-    const raf = requestAnimationFrame(() => invalidate())
+    let raf2 = 0
+    const raf1 = requestAnimationFrame(() => {
+      invalidate()
+      raf2 = requestAnimationFrame(() => {
+        useBootStore.getState().mark({ assetsReady: true })
+      })
+    })
     const unsub = useLandingStore.subscribe(() => {
       invalidate()
     })
     return () => {
-      cancelAnimationFrame(raf)
+      cancelAnimationFrame(raf1)
+      cancelAnimationFrame(raf2)
       unsub()
     }
   }, [invalidate])
 
-  // Single deliberate GSAP Hero Card intro timeline (settles to stationary rest)
+  // Single deliberate GSAP Hero Card intro timeline — starts when preloader begins lifting
+  const readyForIntro = useBootStore((s) => s.phase !== 'loading')
+
   useEffect(() => {
     if (reducedMotion) {
       introOffset.current = { rotY: 0, rotX: 0, rotZ: 0, posY: 0 }
       invalidate()
       return
     }
+    if (!readyForIntro) return
+
     const target = introOffset.current
     const tl = gsap.timeline({ onUpdate: () => invalidate() })
     tl.to(target, {
@@ -276,7 +288,7 @@ export function FinancialStudioScene({
     return () => {
       tl.kill()
     }
-  }, [reducedMotion, invalidate])
+  }, [readyForIntro, reducedMotion, invalidate])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
