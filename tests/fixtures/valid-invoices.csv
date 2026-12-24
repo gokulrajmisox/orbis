@@ -1,0 +1,3 @@
+Invoice No,Supplier,Invoice Date,Due Date,Total,Currency
+INV-DEMO-501,Synthetic vendor,2027-01-02,2027-01-31,1250.50,INR
+INV-DEMO-502,Synthetic vendor,2027-01-03,2027-02-01,94105.75,INR

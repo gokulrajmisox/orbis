@@ -1,0 +1,58 @@
+{
+  "name": "orbis-backend",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "dependencies": {
+    "@fastify/cookie": "11.1.6",
+    "@fastify/cors": "11.4.3",
+    "@fastify/helmet": "13.2.1",
+    "@fastify/multipart": "10.1.10",
+    "@fastify/rate-limit": "10.3.0",
+    "@fastify/swagger": "9.10.0",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "argon2": "0.45.3",
+    "csv-parse": "7.0.3",
+    "dotenv": "18.0.10",
+    "fastify": "5.12.10",
+    "pg": "8.23.1",
+    "pino": "10.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "prisma": "7.10.1",
+    "swagger-ui-dist": "5.36.0",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "vitest": "4.1.12"
+  },
+  "scripts": {
+    "demo": "tsx scripts/demo.ts",
+    "test:browser": "tsx scripts/import-browser.ts",
+    "bench:imports": "tsx scripts/import-bench.ts",
+    "generate": "prisma generate",
+    "build": "tsc",
+    "dev": "tsx src/server.ts",
+    "start": "node dist/src/server.js",
+    "test": "vitest run tests/unit",
+    "test:db": "tsx scripts/admin.ts test",
+    "seed": "tsx scripts/admin.ts seed",
+    "migrate": "tsx scripts/admin.ts deploy",
+    "status": "tsx scripts/admin.ts status",
+    "bench": "tsx scripts/bench.ts"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "prisma": {
+      "mysql2": "3.27.0"
+    }
+  }
+}

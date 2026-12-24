@@ -72,6 +72,13 @@ export default function AppShell() {
     return v
   })
 
+  // Keep demo balances, mock profiles and notifications out of live imports.
+  if (current?.to === '/app/reconciliation') {
+    return <main id="main" className="workspace-stripes min-h-dvh text-ink">
+      <Suspense fallback={<PageFallback />}>{outlet}</Suspense>
+    </main>
+  }
+
   return (
     <div className="workspace-stripes relative flex min-h-dvh overflow-x-clip text-ink">
       <a href="#main" className="sr-only z-[90] rounded bg-ink px-3 py-2 text-paper focus:not-sr-only focus:fixed focus:left-3 focus:top-3">

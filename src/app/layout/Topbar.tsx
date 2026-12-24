@@ -40,7 +40,8 @@ export const Topbar = memo(function Topbar({ current, onMenu, onSearch }: { curr
         </ol>
       </nav>
 
-      <DemoBadge className="hidden lg:inline-flex" />
+      <Link to="/app/reconciliation" className="focus-ring shrink-0 rounded bg-ink px-3 py-2 text-xs text-paper">Import CSV</Link>
+      <DemoBadge className="inline-flex" />
 
       <button
         onClick={onSearch}
