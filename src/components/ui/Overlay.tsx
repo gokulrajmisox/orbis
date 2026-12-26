@@ -10,7 +10,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
 function useDialogBehaviour(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null)
   const closeRef = useRef(onClose)
-  closeRef.current = onClose
+  useEffect(() => { closeRef.current = onClose }, [onClose])
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null

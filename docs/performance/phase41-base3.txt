@@ -1,0 +1,40 @@
+
+> bench
+> tsx scripts/bench.ts --neon
+
+{
+  runtime: 'v24.19.0',
+  os: 'win32',
+  cpu: '11th Gen Intel(R) Core(TM) i5-11300H @ 3.10GHz',
+  region: 'aws-eu-west-2',
+  startupMs: 1976.4763999999996
+}
+{
+  path: '/health',
+  n: 100,
+  concurrency: 1,
+  failures: 0,
+  ms: [ 1.4549000000006345, 3.269000000000233, 4.074999999999818 ]
+}
+{
+  path: '/health',
+  n: 100,
+  concurrency: 10,
+  failures: 0,
+  ms: [ 7.410600000000159, 9.09270000000015, 9.141999999999825 ]
+}
+{ coldConnectionAndCheckMs: 1774.9727000000003 }
+{
+  path: '/ready',
+  n: 100,
+  concurrency: 1,
+  failures: 0,
+  ms: [ 200.8665000000001, 351.45780000000013, 410.10809999999947 ]
+}
+{
+  path: '/api/v1/me',
+  n: 100,
+  concurrency: 5,
+  failures: 0,
+  ms: [ 2355.633600000001, 3503.2692000000097, 3705.024999999994 ]
+}

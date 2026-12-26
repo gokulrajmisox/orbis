@@ -1,0 +1,485 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model users {
+  id                       String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at               DateTime      @default(now()) @db.Timestamptz(6)
+  email                    String
+  display_name             String
+  password_hash            String
+  disabled                 Boolean       @default(false)
+  memberships_user_id_rows memberships[] @relation("memberships_user_id")
+
+  @@unique([email])
+}
+
+model workspaces {
+  id                                       String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                               DateTime                 @default(now()) @db.Timestamptz(6)
+  name                                     String
+  currency                                 String                   @default("INR")
+  timezone                                 String                   @default("Asia/Kolkata")
+  memberships_workspace_id_rows            memberships[]            @relation("memberships_workspace_id")
+  sessions_workspace_id_rows               sessions[]               @relation("sessions_workspace_id")
+  user_preferences_workspace_id_rows       user_preferences[]       @relation("user_preferences_workspace_id")
+  vendors_workspace_id_rows                vendors[]                @relation("vendors_workspace_id")
+  bank_accounts_workspace_id_rows          bank_accounts[]          @relation("bank_accounts_workspace_id")
+  imports_workspace_id_rows                imports[]                @relation("imports_workspace_id")
+  import_errors_workspace_id_rows          import_errors[]          @relation("import_errors_workspace_id")
+  invoices_workspace_id_rows               invoices[]               @relation("invoices_workspace_id")
+  invoice_items_workspace_id_rows          invoice_items[]          @relation("invoice_items_workspace_id")
+  transactions_workspace_id_rows           transactions[]           @relation("transactions_workspace_id")
+  matching_rules_workspace_id_rows         matching_rules[]         @relation("matching_rules_workspace_id")
+  reconciliation_runs_workspace_id_rows    reconciliation_runs[]    @relation("reconciliation_runs_workspace_id")
+  reconciliation_results_workspace_id_rows reconciliation_results[] @relation("reconciliation_results_workspace_id")
+  payment_allocations_workspace_id_rows    payment_allocations[]    @relation("payment_allocations_workspace_id")
+  exceptions_workspace_id_rows             exceptions[]             @relation("exceptions_workspace_id")
+  exception_notes_workspace_id_rows        exception_notes[]        @relation("exception_notes_workspace_id")
+  exception_reviews_workspace_id_rows      exception_reviews[]      @relation("exception_reviews_workspace_id")
+  notifications_workspace_id_rows          notifications[]          @relation("notifications_workspace_id")
+  audit_logs_workspace_id_rows             audit_logs[]             @relation("audit_logs_workspace_id")
+}
+
+model memberships {
+  id                              String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                      DateTime              @default(now()) @db.Timestamptz(6)
+  workspace_id                    String                @db.Uuid
+  workspace_id_ref                workspaces            @relation("memberships_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user_id                         String                @db.Uuid
+  user_id_ref                     users                 @relation("memberships_user_id", fields: [user_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  role                            String
+  active                          Boolean               @default(true)
+  sessions_member_id_rows         sessions[]            @relation("sessions_member_id")
+  user_preferences_member_id_rows user_preferences[]    @relation("user_preferences_member_id")
+  imports_actor_rows              imports[]             @relation("imports_actor")
+  imports_confirmed_by_rows       imports[]             @relation("imports_confirmed_by")
+  matching_rules_actor_rows       matching_rules[]      @relation("matching_rules_actor")
+  reconciliation_runs_actor_rows  reconciliation_runs[] @relation("reconciliation_runs_actor")
+  exception_notes_author_rows     exception_notes[]     @relation("exception_notes_author")
+  exception_reviews_actor_rows    exception_reviews[]   @relation("exception_reviews_actor")
+  notifications_recipient_rows    notifications[]       @relation("notifications_recipient")
+  audit_logs_actor_rows           audit_logs[]          @relation("audit_logs_actor")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, user_id])
+  @@index([user_id, workspace_id])
+}
+
+model sessions {
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime    @default(now()) @db.Timestamptz(6)
+  workspace_id     String      @db.Uuid
+  workspace_id_ref workspaces  @relation("sessions_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member_id        String      @db.Uuid
+  member_id_ref    memberships @relation("sessions_member_id", fields: [workspace_id, member_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  token_digest     Bytes
+  csrf_digest      Bytes
+  expires_at       DateTime    @db.Timestamptz(6)
+  last_seen        DateTime    @default(now()) @db.Timestamptz(6)
+  revoked_at       DateTime?   @db.Timestamptz(6)
+
+  @@unique([workspace_id, id])
+  @@unique([token_digest])
+  @@index([workspace_id, expires_at])
+  @@index([workspace_id, member_id])
+}
+
+model user_preferences {
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime    @default(now()) @db.Timestamptz(6)
+  workspace_id     String      @db.Uuid
+  workspace_id_ref workspaces  @relation("user_preferences_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member_id        String      @db.Uuid
+  member_id_ref    memberships @relation("user_preferences_member_id", fields: [workspace_id, member_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  motion           String      @default("system")
+  date_format      String      @default("MMM D, YYYY")
+  collapsed        Boolean     @default(false)
+  high             Boolean     @default(true)
+  completion       Boolean     @default(true)
+  digest           Boolean     @default(false)
+  version          Int         @default(1)
+  updated_at       DateTime    @default(now()) @db.Timestamptz(6)
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, member_id])
+}
+
+model vendors {
+  active Boolean @default(true)
+  version Int @default(1)
+  id                          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                  DateTime       @default(now()) @db.Timestamptz(6)
+  workspace_id                String         @db.Uuid
+  workspace_id_ref            workspaces     @relation("vendors_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  code                        String
+  name                        String
+  descriptor                  String?
+  category                    String?
+  terms                       String?
+  invoices_vendor_id_rows     invoices[]     @relation("invoices_vendor_id")
+  transactions_vendor_id_rows transactions[] @relation("transactions_vendor_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, code])
+}
+
+model bank_accounts {
+  active Boolean @default(true)
+  version Int @default(1)
+  id                      String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at              DateTime   @default(now()) @db.Timestamptz(6)
+  workspace_id            String     @db.Uuid
+  workspace_id_ref        workspaces @relation("bank_accounts_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  code                    String
+  label                   String
+  last_four               String
+  currency                String     @default("INR")
+  imports_account_id_rows imports[]  @relation("imports_account_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, code])
+}
+
+model imports {
+  source_csv Bytes?
+  id                                        String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                                DateTime              @default(now()) @db.Timestamptz(6)
+  workspace_id                              String                @db.Uuid
+  workspace_id_ref                          workspaces            @relation("imports_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  kind                                      String
+  actor                                     String                @db.Uuid
+  actor_ref                                 memberships           @relation("imports_actor", fields: [workspace_id, actor], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  account_id                                String?               @db.Uuid
+  account_id_ref                            bank_accounts?        @relation("imports_account_id", fields: [workspace_id, account_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  filename                                  String
+  object_key                                String?
+  digest                                    Bytes
+  bytes                                     BigInt
+  parser                                    String
+  status                                    String
+  coverage_from                             DateTime?             @db.Date
+  coverage_to                               DateTime?             @db.Date
+  complete                                  Boolean               @default(false)
+  confirmed_by                              String?               @db.Uuid
+  confirmed_by_ref                          memberships?          @relation("imports_confirmed_by", fields: [workspace_id, confirmed_by], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  confirmed_at                              DateTime?             @db.Timestamptz(6)
+  preview                                   Json?
+  rows                                      Int                   @default(0)
+  errors                                    Int                   @default(0)
+  lease_until                               DateTime?             @db.Timestamptz(6)
+  attempts                                  Int                   @default(0)
+  import_errors_import_id_rows              import_errors[]       @relation("import_errors_import_id")
+  invoices_import_id_rows                   invoices[]            @relation("invoices_import_id")
+  transactions_import_id_rows               transactions[]        @relation("transactions_import_id")
+  reconciliation_runs_invoice_import_rows   reconciliation_runs[] @relation("reconciliation_runs_invoice_import")
+  reconciliation_runs_statement_import_rows reconciliation_runs[] @relation("reconciliation_runs_statement_import")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, kind, digest])
+  @@unique([workspace_id, object_key])
+  @@index([workspace_id, status, lease_until])
+  @@index([workspace_id, actor])
+  @@index([workspace_id, account_id])
+  @@index([workspace_id, confirmed_by])
+}
+
+model import_errors {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime   @default(now()) @db.Timestamptz(6)
+  workspace_id     String     @db.Uuid
+  workspace_id_ref workspaces @relation("import_errors_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  import_id        String     @db.Uuid
+  import_id_ref    imports    @relation("import_errors_import_id", fields: [workspace_id, import_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  row_no           Int?
+  field            String?
+  code             String
+  message          String
+
+  @@unique([workspace_id, id])
+  @@index([workspace_id, import_id, row_no])
+}
+
+model invoices {
+  id                                      String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                              DateTime                 @default(now()) @db.Timestamptz(6)
+  workspace_id                            String                   @db.Uuid
+  workspace_id_ref                        workspaces               @relation("invoices_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  import_id                               String                   @db.Uuid
+  import_id_ref                           imports                  @relation("invoices_import_id", fields: [workspace_id, import_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  row_no                                  Int
+  vendor_id                               String                   @db.Uuid
+  vendor_id_ref                           vendors                  @relation("invoices_vendor_id", fields: [workspace_id, vendor_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  number                                  String
+  normalized_number                       String
+  issue_date                              DateTime                 @db.Date
+  due_date                                DateTime                 @db.Date
+  amount                                  BigInt
+  currency                                String                   @default("INR")
+  po_number                               String?
+  terms                                   String?
+  category                                String?
+  disputed                                Boolean                  @default(false)
+  invoice_items_invoice_id_rows           invoice_items[]          @relation("invoice_items_invoice_id")
+  reconciliation_results_invoice_id_rows  reconciliation_results[] @relation("reconciliation_results_invoice_id")
+  reconciliation_results_original_id_rows reconciliation_results[] @relation("reconciliation_results_original_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, import_id, row_no])
+  @@index([workspace_id, import_id, vendor_id, normalized_number])
+  @@index([workspace_id, import_id, issue_date, id])
+  @@index([workspace_id, issue_date, id], map: "invoices_workspace_issue_id_idx")
+  @@index([workspace_id, import_id, due_date])
+  @@index([workspace_id, vendor_id])
+}
+
+model invoice_items {
+  id               String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime   @default(now()) @db.Timestamptz(6)
+  workspace_id     String     @db.Uuid
+  workspace_id_ref workspaces @relation("invoice_items_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invoice_id       String     @db.Uuid
+  invoice_id_ref   invoices   @relation("invoice_items_invoice_id", fields: [workspace_id, invoice_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  position         Int
+  source_row       Int
+  description      String
+  quantity         Decimal    @db.Decimal(18, 4)
+  unit_price       BigInt
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, invoice_id, position])
+}
+
+model transactions {
+  id                                         String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                                 DateTime                 @default(now()) @db.Timestamptz(6)
+  workspace_id                               String                   @db.Uuid
+  workspace_id_ref                           workspaces               @relation("transactions_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  import_id                                  String                   @db.Uuid
+  import_id_ref                              imports                  @relation("transactions_import_id", fields: [workspace_id, import_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  row_no                                     Int
+  reference                                  String
+  posted                                     DateTime                 @db.Date
+  direction                                  String
+  amount                                     BigInt
+  currency                                   String                   @default("INR")
+  description                                String
+  invoice_reference                          String?
+  vendor_id                                  String?                  @db.Uuid
+  vendor_id_ref                              vendors?                 @relation("transactions_vendor_id", fields: [workspace_id, vendor_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  counterparty                               String?
+  reconciliation_results_transaction_id_rows reconciliation_results[] @relation("reconciliation_results_transaction_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, import_id, row_no])
+  @@index([workspace_id, import_id, reference])
+  @@index([workspace_id, import_id, invoice_reference])
+  @@index([workspace_id, import_id, posted, id])
+  @@index([workspace_id, posted, id], map: "transactions_workspace_posted_id_idx")
+  @@index([workspace_id, vendor_id])
+}
+
+model matching_rules {
+  id                               String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                       DateTime              @default(now()) @db.Timestamptz(6)
+  workspace_id                     String                @db.Uuid
+  workspace_id_ref                 workspaces            @relation("matching_rules_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  version                          Int
+  actor                            String                @db.Uuid
+  actor_ref                        memberships           @relation("matching_rules_actor", fields: [workspace_id, actor], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  tolerance                        BigInt                @default(0)
+  window_days                      Int                   @default(5)
+  require_reference                Boolean               @default(true)
+  hold_duplicates                  Boolean               @default(true)
+  policy                           String                @default("exact-v1")
+  reconciliation_runs_rule_id_rows reconciliation_runs[] @relation("reconciliation_runs_rule_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, version])
+  @@index([workspace_id, actor])
+}
+
+model reconciliation_runs {
+  id                                 String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                         DateTime                 @default(now()) @db.Timestamptz(6)
+  workspace_id                       String                   @db.Uuid
+  workspace_id_ref                   workspaces               @relation("reconciliation_runs_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invoice_import                     String                   @db.Uuid
+  invoice_import_ref                 imports                  @relation("reconciliation_runs_invoice_import", fields: [workspace_id, invoice_import], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  statement_import                   String                   @db.Uuid
+  statement_import_ref               imports                  @relation("reconciliation_runs_statement_import", fields: [workspace_id, statement_import], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  rule_id                            String                   @db.Uuid
+  rule_id_ref                        matching_rules           @relation("reconciliation_runs_rule_id", fields: [workspace_id, rule_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  actor                              String                   @db.Uuid
+  actor_ref                          memberships              @relation("reconciliation_runs_actor", fields: [workspace_id, actor], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  cutoff                             DateTime                 @db.Date
+  engine                             String
+  request_key                        String                   @db.Uuid
+  status                             String                   @default("queued")
+  started_at                         DateTime?                @db.Timestamptz(6)
+  finished_at                        DateTime?                @db.Timestamptz(6)
+  lease_until                        DateTime?                @db.Timestamptz(6)
+  attempts                           Int                      @default(0)
+  failure_code                       String?
+  reconciliation_results_run_id_rows reconciliation_results[] @relation("reconciliation_results_run_id")
+  notifications_run_id_rows          notifications[]          @relation("notifications_run_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, request_key])
+  @@unique([workspace_id, invoice_import, statement_import, rule_id, cutoff, engine])
+  @@index([workspace_id, status, lease_until])
+  @@index([workspace_id, finished_at, id])
+  @@index([workspace_id, statement_import])
+  @@index([workspace_id, rule_id])
+  @@index([workspace_id, actor])
+}
+
+model reconciliation_results {
+  id                                 String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                         DateTime              @default(now()) @db.Timestamptz(6)
+  workspace_id                       String                @db.Uuid
+  workspace_id_ref                   workspaces            @relation("reconciliation_results_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  run_id                             String                @db.Uuid
+  run_id_ref                         reconciliation_runs   @relation("reconciliation_results_run_id", fields: [workspace_id, run_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  invoice_id                         String?               @db.Uuid
+  invoice_id_ref                     invoices?             @relation("reconciliation_results_invoice_id", fields: [workspace_id, invoice_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  transaction_id                     String?               @db.Uuid
+  transaction_id_ref                 transactions?         @relation("reconciliation_results_transaction_id", fields: [workspace_id, transaction_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  original_id                        String?               @db.Uuid
+  original_id_ref                    invoices?             @relation("reconciliation_results_original_id", fields: [workspace_id, original_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  status                             String
+  amount_delta                       BigInt?
+  date_delta                         Int?
+  evidence                           Json
+  payment_allocations_result_id_rows payment_allocations[] @relation("payment_allocations_result_id")
+  exceptions_result_id_rows          exceptions[]          @relation("exceptions_result_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, run_id, invoice_id])
+  @@unique([workspace_id, run_id, transaction_id])
+  @@index([workspace_id, run_id, status, id])
+  @@index([workspace_id, invoice_id])
+  @@index([workspace_id, transaction_id])
+  @@index([workspace_id, original_id])
+}
+
+model payment_allocations {
+  id               String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime               @default(now()) @db.Timestamptz(6)
+  workspace_id     String                 @db.Uuid
+  workspace_id_ref workspaces             @relation("payment_allocations_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  result_id        String                 @db.Uuid
+  result_id_ref    reconciliation_results @relation("payment_allocations_result_id", fields: [workspace_id, result_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  amount           BigInt
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, result_id])
+}
+
+model exceptions {
+  id                                  String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at                          DateTime               @default(now()) @db.Timestamptz(6)
+  workspace_id                        String                 @db.Uuid
+  workspace_id_ref                    workspaces             @relation("exceptions_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  result_id                           String                 @db.Uuid
+  result_id_ref                       reconciliation_results @relation("exceptions_result_id", fields: [workspace_id, result_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  type                                String
+  severity                            String
+  title                               String
+  exposure                            BigInt?
+  state                               String                 @default("open")
+  version                             Int                    @default(1)
+  updated_at                          DateTime               @default(now()) @db.Timestamptz(6)
+  exception_notes_exception_id_rows   exception_notes[]      @relation("exception_notes_exception_id")
+  exception_reviews_exception_id_rows exception_reviews[]    @relation("exception_reviews_exception_id")
+  notifications_exception_id_rows     notifications[]        @relation("notifications_exception_id")
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, result_id])
+  @@index([workspace_id, state, severity, created_at])
+  @@index([workspace_id, type, created_at])
+}
+
+model exception_notes {
+  author_name      String?
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime    @default(now()) @db.Timestamptz(6)
+  workspace_id     String      @db.Uuid
+  workspace_id_ref workspaces  @relation("exception_notes_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  exception_id     String      @db.Uuid
+  exception_id_ref exceptions  @relation("exception_notes_exception_id", fields: [workspace_id, exception_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  author           String      @db.Uuid
+  author_ref       memberships @relation("exception_notes_author", fields: [workspace_id, author], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  body             String
+  request_key      String      @db.Uuid
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, author, request_key])
+  @@index([workspace_id, exception_id, created_at, id])
+}
+
+model exception_reviews {
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime    @default(now()) @db.Timestamptz(6)
+  workspace_id     String      @db.Uuid
+  workspace_id_ref workspaces  @relation("exception_reviews_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  exception_id     String      @db.Uuid
+  exception_id_ref exceptions  @relation("exception_reviews_exception_id", fields: [workspace_id, exception_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  actor            String      @db.Uuid
+  actor_ref        memberships @relation("exception_reviews_actor", fields: [workspace_id, actor], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  before_state     String
+  after_state      String
+  version          Int
+  request_key      String      @db.Uuid
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, exception_id, version])
+  @@unique([workspace_id, actor, request_key, exception_id])
+}
+
+model notifications {
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime            @default(now()) @db.Timestamptz(6)
+  workspace_id     String              @db.Uuid
+  workspace_id_ref workspaces          @relation("notifications_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipient        String              @db.Uuid
+  recipient_ref    memberships         @relation("notifications_recipient", fields: [workspace_id, recipient], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  run_id           String              @db.Uuid
+  run_id_ref       reconciliation_runs @relation("notifications_run_id", fields: [workspace_id, run_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  exception_id     String?             @db.Uuid
+  exception_id_ref exceptions?         @relation("notifications_exception_id", fields: [workspace_id, exception_id], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  kind             String
+  read_at          DateTime?           @db.Timestamptz(6)
+
+  @@unique([workspace_id, id])
+  @@unique([workspace_id, recipient, exception_id])
+  @@index([workspace_id, recipient, read_at, created_at])
+  @@index([workspace_id, run_id])
+  @@index([workspace_id, exception_id])
+}
+
+model audit_logs {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_at       DateTime     @default(now()) @db.Timestamptz(6)
+  workspace_id     String       @db.Uuid
+  workspace_id_ref workspaces   @relation("audit_logs_workspace_id", fields: [workspace_id], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  actor            String?      @db.Uuid
+  actor_ref        memberships? @relation("audit_logs_actor", fields: [workspace_id, actor], references: [workspace_id, id], onDelete: Restrict, onUpdate: Restrict)
+  action           String
+  target_type      String
+  target_id        String       @db.Uuid
+  request_key      String?      @db.Uuid
+  metadata         Json
+  outcome          String
+
+  @@unique([workspace_id, id])
+  @@index([workspace_id, target_type, target_id, created_at])
+  @@index([workspace_id, actor, created_at])
+}

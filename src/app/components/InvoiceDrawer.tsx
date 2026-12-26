@@ -72,10 +72,10 @@ export function InvoiceDrawer({ invoice, onClose }: { invoice?: Invoice; onClose
 
           <Facts
             items={[
-              ['Issue date', <span className="tnum">{date(invoice.issueDate)}</span>],
-              ['Due date', <span className="tnum">{date(invoice.dueDate)}</span>],
+              ['Issue date', <span key="Issue date" className="tnum">{date(invoice.issueDate)}</span>],
+              ['Due date', <span key="Due date" className="tnum">{date(invoice.dueDate)}</span>],
               ['Terms', invoice.terms],
-              ['PO number', <span className="font-mono">{invoice.poNumber}</span>],
+              ['PO number', <span key="PO number" className="font-mono">{invoice.poNumber}</span>],
               ['Category', invoice.category],
               ['Currency', invoice.currency],
             ]}

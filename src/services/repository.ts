@@ -1,14 +1,8 @@
-/**
- * Data-access layer.
- *
- * The UI only talks to these functions. Today they resolve local
- * sample data after a short artificial delay (so loading states are
- * visible); a future integration replaces the bodies with fetch calls
- * returning the same types. No network requests are made.
- */
+/** Live financial reads and reconciliation. Legacy sample APIs serve preview pages only. */
 import type { ActivityPoint, ExceptionItem, Invoice, NotificationItem, ReconResult, ReconRun, Transaction } from '../data/types'
 import { exceptions, invoices, notifications, reconResults, runs, transactions } from '../data/mock/dataset'
 import { trend, weeklyActivity } from '../data/mock/analytics'
+import { api, type ReconciliationRun, type ReconciliationResult } from './imports'
 
 const LATENCY = 420
 const delay = <T,>(value: T, ms = LATENCY) => new Promise<T>((res) => setTimeout(() => res(value), ms))
@@ -25,6 +19,8 @@ export interface OverviewMetrics {
   outstanding: number
   trends: { invoices: number; reconciled: number; unmatched: number; discrepancies: number; duplicates: number }
 }
+
+export * from './financial'
 
 export function computeOverview(): OverviewMetrics {
   const settled = reconResults.filter((r) => r.status !== 'unmatched')
@@ -53,6 +49,10 @@ export function computeOverview(): OverviewMetrics {
 }
 
 export const repository = {
+  listReconciliationRuns: (limit=20) => api<{items:ReconciliationRun[]}>(`reconciliation/runs?limit=${limit}`),
+  getReconciliationRun: (id:string) => api<{run:ReconciliationRun}>(`reconciliation/runs/${id}`),
+  startReconciliation: (invoiceImport:string, statementImport:string, csrf:string) => api<{run:ReconciliationRun}>('reconciliation/runs','POST',{invoiceImport,statementImport,requestKey:crypto.randomUUID()},csrf),
+  getReconciliationResults: (id:string,page=1,limit=50) => api<{items:ReconciliationResult[];status:string}>(`reconciliation/runs/${id}/results?page=${page}&limit=${limit}`),
   getOverview: () => delay(computeOverview()),
   getActivity: (weeks = 26): Promise<ActivityPoint[]> => delay(weeklyActivity(reconResults, exceptions, weeks)),
   getInvoices: (): Promise<Invoice[]> => delay(invoices),

@@ -1,0 +1,37 @@
+# Frontend integration map • source 84262ab
+
+Paths relative to src. Observed dependencies in column two, proposed changes thereafter. Routes below omit /api/v1. Preserve CSS, scene timelines, reduced motion, responsive breakpoints, existing layout, keyboard interaction, table and drawer components. No workspace fallback to fixtures. New auth handoff, coverage fields and truthful status copy are functional changes requiring approval.
+
+Lifecycle shorthand in last column: loading / error / empty / refresh. “List” means existing skeleton or busy state / retry with query preserved / distinguish no imports from zero filter matches / cancel stale requests, reset page on filter change and requery on run change. “Parent” inherits all four states from owning resource. Scope caches by session, workspace, run and filters. Never retain previous workspace while loading.
+
+|File|Observed|Endpoint and change, behavior retained|Lifecycle|
+|---|---|---|---|
+|App.tsx|Lazy unguarded app|/me gate only /app, redirect via /auth/login with safe return, preserve public and 404 routes|Boot / sign-in retry / no membership / session change|
+|services/repository.ts|Delayed arrays, computeOverview, localIndex|Typed fetch for all [operations](API_CONTRACT.md), credentials, CSRF, errors, cancellation. Move synchronous demo metrics behind landing-only import|List, 401 clear and reauthenticate|
+|data/types.ts|INR numbers, required deltas/confidence, no review category|Keep demo types separate. Generated API DTOs mapped to exact workspace types, nullable fields and manual_review|Parent|
+|lib/hooks.ts|useResource mount/reload and useTable full arrays|Add keyed cancellation and server table mode, retain debounce, page controls and sort|List, no second local slice|
+|lib/format.ts|Number formatting|Add bigint paise and civil-date presentation, honor dateFormat, preserve en-IN grouping|Parent, null shown as unavailable|
+|lib/csv.ts|Local Blob builder|Workspace downloads use /exports/:resource.csv with current filters, keep download affordance|Busy / retry / header-only / new click|
+|app/layout/AppShell.tsx|Direct exceptions import|/me, /exceptions?state=open total, preserve palette and mobile sheet|Skeleton / retry / zero badge / review or run|
+|app/layout/Sidebar.tsx|Demo workspace label|/me workspace name, retain collapse and navigation|Parent|
+|app/layout/CommandPalette.tsx|localIndex synchronous hits|/search?q, preserve navigation commands, keyboard and 5/4/3 groups|Searching / retry / commands only / debounce and cancel|
+|app/layout/Topbar.tsx|Static identity and alerts, navigation logout|/me, /notifications, read and read-all, /auth/logout, preserve menus|Busy / revert failed read / empty inbox / focus and completion|
+|app/components/PageHeader.tsx|Optional DemoBadge|Do not pass showDemoBadge for live data. Keep header slots|Parent|
+|app/components/UploadZone.tsx|SAMPLE_FILES, extension check, interval|POST /imports, GET status, preview, errors, /accounts. Retain File until receipt, drag/drop, replace and detach, CSV only, add account and coverage inputs|Transfer then parsing / show row errors / prompt / poll to terminal state, explicit POST /imports/:id/retry on recoverable failure|
+|app/pages/Reconciliation.tsx|850 ms timer, getInvoice, fixed results|Confirm both imports, POST /reconciliation/runs, poll /reconciliation/runs/:id, GET /reconciliation/results and detail. Preserve comparison, filters, 12 rows, delta sort, export|List plus disable Run before ready, show failed job, resume active job after reload, explicit POST /reconciliation/runs/:id/retry on recoverable failure, invalidate all snapshot queries on completion|
+|app/components/RecordComparison.tsx|Defaults missing delta to zero, sample reasoning and confidence|Use result evidence and original link, no guessed explanations or score. Preserve dual panes, null shown as unavailable rather than on-time|Parent|
+|app/pages/Overview.tsx|Four local resources and review store|/overview first, pass returned runId to /analytics/activity, /reconciliation/results?sort=createdAt&order=desc&pageSize=8 and /exceptions?state=open&pageSize=6. Preserve five cards, eight recent rows, drawer|List per panel, hide undefined trends, refresh review counts|
+|app/components/ActivityChart.tsx|Slices weekly array|/analytics/activity?weeks=12 or 26 via parent, preserve toggles and animation. Sum volume in bigint paise, plot scaled display values only, exact tooltip, coverage gaps|Parent, refresh range|
+|app/pages/Invoices.tsx|Mock vendors, local sums|/vendors and /invoices including summary, /exports/invoices.csv. Preserve search, vendor, status, issueDate desc, 14 rows|List, refetch detail for ?open|
+|app/components/InvoiceDrawer.tsx|getInvoice and getTransaction|/invoices/:id?runId with linked transaction, original and items. Preserve cross-links|Skeleton / unavailable record / no items / open or ID change|
+|app/pages/Transactions.tsx|Hardcoded accounts, getInvoice|/accounts and /transactions with linked number and totals, /exports/transactions.csv. Preserve status URL, direction, account, date desc, 14 rows|List, refetch on deep link|
+|app/components/TransactionDrawer.tsx|getInvoice|/transactions/:id?runId with linked invoice, retain navigation|Skeleton / retry / no link / ID change|
+|app/pages/Exceptions.tsx|Local notes, states, computed deltas|/exceptions, detail, notes, review and bulk-review. Preserve type/severity/state, 12 rows, visible IDs only, undo via versioned inverse mutation. Save edited note on explicit save or blur as revision|List / conflict refetch with draft retained / queue clear / invalidate overview and badge|
+|state/review.ts|orbis.review.v1 localStorage|Server-backed reviews, notes and read receipts, retain ephemeral toasts. Never migrate demo records|Pending / rollback optimistic state / no notes / refetch after write|
+|app/pages/Reports.tsx|Local breakdown, run arrays and CSV|/reports/summary, /analytics/activity, /reconciliation/runs, /exports/{summary,exceptions,runs}.csv. Preserve charts, include manual review and unknown amounts|List by panel, repin snapshot on completion|
+|app/pages/Settings.tsx|Local financial switches and reset|/settings/reconciliation and /me/preferences. Show approved bounds, lock unsupported switches, remove review purge, reset only display choices|Busy / stale version reload / unconfigured policy / after save|
+|state/prefs.ts|orbis.prefs.inr.v1, unused thresholds|/me/preferences plus admin rule version separately. Preserve local motion and sidebar experience, no financial defaults from localStorage|Hydrate / retry / display defaults / session change|
+|components/ui/Status.tsx|Exhaustive enum maps|Add manual_review to result and case maps using existing tone, preserve pending|Parent|
+|landing/Landing.tsx|Direct mock data and computeOverview|Keep isolated demo calculation and charts, no financial API. Retain sessionStorage entrance animation|Existing suspense / existing boundary / demo only / existing mount|
+
+All deep links retain ?open and add runId for historical context. Fetch detail independently of visible page. Pin the first completed snapshot ID before dependent reads. Until one exists show intake guidance and no financial totals. Confirmed but unpublished imports appear in intake history only. Avoid fixture imports in workspace bundles. Keep boot store, public scene assets and shared generic controls unchanged.

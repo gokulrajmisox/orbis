@@ -1,0 +1,21 @@
+{$ORBIS_DOMAIN} {
+  encode zstd gzip
+  header {
+    Strict-Transport-Security "max-age=31536000"
+    X-Content-Type-Options "nosniff"
+    X-Frame-Options "DENY"
+    Referrer-Policy "no-referrer"
+  }
+  @service path /api/* /health /ready
+  handle @service {
+    request_body {
+      max_size 11MB
+    }
+    reverse_proxy 127.0.0.1:8000
+  }
+  handle {
+    root * /srv/orbis/current
+    try_files {path} /index.html
+    file_server
+  }
+}

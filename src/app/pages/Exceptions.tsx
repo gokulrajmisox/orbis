@@ -1,397 +1,382 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Check, RotateCcw, Sparkles } from 'lucide-react'
-import type { ExceptionItem, ExceptionState, ExceptionType, ReconStatus, Severity } from '../../data/types'
-import { dateShort, integer, money } from '../../lib/format'
-import { useDebounced, useResource, useTable } from '../../lib/hooks'
-import { repository } from '../../services/repository'
-import { reviewStateOf, toast, useReview } from '../../state/review'
-import { Button } from '../../components/ui/Button'
-import { Segmented, Select } from '../../components/ui/Menus'
+import { useFilters } from '../../lib/useFilters'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { financialRepository, type FinancialException as Issue } from '../../services/financial'
+import { WorkspaceIdentity, categories, states, type Timeline } from '../../services/investigations'
+import { api } from '../../services/imports'
+import { useApiResource, useDebounced } from '../../lib/hooks'
+import { evidenceReason, formatPaise } from '../../lib/financial'
+import { date } from '../../lib/format'
+import { Panel, ErrorState, EmptyState } from '../../components/ui/Primitives'
 import { Drawer } from '../../components/ui/Overlay'
-import { EmptyState, ErrorState, Panel } from '../../components/ui/Primitives'
-import { GlassSurface } from '../../components/ui/GlassSurface'
+import { FinancialStatus } from '../../components/ui/FinancialStatus'
+import { Button } from '../../components/ui/Button'
+import { Pagination, DataTable, type Column } from '../../components/ui/Table'
 import { PageHeader } from '../components/PageHeader'
-import { Pill, ReviewPill, SeverityMark, exceptionMeta } from '../../components/ui/Status'
-import { DataTable, Pagination, SearchField, type Column } from '../../components/ui/Table'
-import { RecordComparison } from '../components/RecordComparison'
+import { Filters, State, Loading, amount } from '../components/InvestigationControls'
 
-type TypeFilter = 'all' | ExceptionType
-
-const STATUS_MAP: Record<ExceptionType, ReconStatus> = {
-  duplicate_invoice: 'duplicate',
-  missing_payment: 'missing_payment',
-  amount_mismatch: 'amount_mismatch',
-  unmatched_transaction: 'unmatched',
-}
-
+const ref = (x: Issue) => x.invoice_number || x.transaction_reference || 'No reference'
+const money = (v: string | null) => (v === null ? '—' : formatPaise(v))
+const columns: Column<Issue>[] = [
+  {
+    key: 'case',
+    header: 'Category',
+    cell: (x) => (
+      <div className="min-w-40">
+        <strong>{categories[x.type]}</strong>
+        <div className="text-xs text-ink-3">{date(x.created_at.slice(0, 10))}</div>
+      </div>
+    ),
+  },
+  {
+    key: 'reference',
+    header: 'Invoice / bank reference',
+    cell: (x) => (
+      <div className="max-w-52 break-words">
+        {x.invoice_number ?? '—'}
+        <div className="text-xs text-ink-3">{x.transaction_reference ?? '—'}</div>
+      </div>
+    ),
+  },
+  { key: 'vendor', header: 'Vendor', cell: (x) => <div className="max-w-44 break-words">{x.vendor_name ?? '—'}</div> },
+  ...(
+    [
+      ['invoice_amount', 'Invoice'],
+      ['transaction_amount', 'Bank'],
+      ['amount_delta', 'Difference'],
+    ] as const
+  ).map(([key, header]) => ({
+    key,
+    header,
+    align: 'right' as const,
+    cell: (x: Issue) => <span className={amount}>{money(x[key])}</span>,
+  })),
+  { key: 'state', header: 'Investigation', cell: (x) => <State value={x.state} /> },
+]
 export default function Exceptions() {
-  const navigate = useNavigate()
-  const [params, setParams] = useSearchParams()
-  const { data, loading, error, reload } = useResource(repository.getExceptions)
-  const { states, notes, setState, setMany, setNote } = useReview()
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>('all')
-  const [stateFilter, setStateFilter] = useState<'all' | ExceptionState>('all')
-  const [sevFilter, setSevFilter] = useState<'all' | Severity>('all')
-  const [search, setSearch] = useState('')
-  const dq = useDebounced(search, 160)
-  const [selected, setSelected] = useState<ExceptionItem | undefined>(undefined)
-
-  useEffect(() => {
-    const id = params.get('open')
-    if (id && data) {
-      const found = data.find((e) => e.id === id)
-      if (found) setSelected(found)
-    }
-  }, [params, data])
-
-  const closeDrawer = () => {
-    setSelected(undefined)
-    if (params.has('open')) {
-      const next = new URLSearchParams(params)
-      next.delete('open')
-      setParams(next, { replace: true })
-    }
-  }
-
-  const progress = useMemo(() => {
-    const all = data ?? []
-    const reviewed = all.filter((e) => reviewStateOf(states, e.id) === 'reviewed').length
-    return { total: all.length, reviewed, open: all.length - reviewed }
-  }, [data, states])
-
-  const counts = useMemo(() => {
-    const all = data ?? []
-    return {
-      all: all.length,
-      duplicate_invoice: all.filter((e) => e.type === 'duplicate_invoice').length,
-      missing_payment: all.filter((e) => e.type === 'missing_payment').length,
-      amount_mismatch: all.filter((e) => e.type === 'amount_mismatch').length,
-      unmatched_transaction: all.filter((e) => e.type === 'unmatched_transaction').length,
-    }
-  }, [data])
-
-  const table = useTable<ExceptionItem>({
-    rows: data ?? [],
-    search: dq,
-    searchFields: (e) => `${e.id} ${e.title} ${e.invoice?.vendor ?? ''} ${e.transaction?.counterparty ?? ''}`,
-    filter: (e) =>
-      (typeFilter === 'all' || e.type === typeFilter) &&
-      (stateFilter === 'all' || reviewStateOf(states, e.id) === stateFilter) &&
-      (sevFilter === 'all' || e.severity === sevFilter),
-    filterKey: `${typeFilter}|${stateFilter}|${sevFilter}|${Object.keys(states).length}`,
-    sorters: {
-      id: (e) => e.id,
-      severity: (e) => (e.severity === 'high' ? 3 : e.severity === 'medium' ? 2 : 1),
-      amount: (e) => e.amount,
-      detectedAt: (e) => e.detectedAt,
-      state: (e) => reviewStateOf(states, e.id),
-    },
-    initialSort: { key: 'detectedAt', dir: 'desc' },
-    pageSize: 12,
-  })
-
-  const toggleReview = (ex: ExceptionItem) => {
-    const cur = reviewStateOf(states, ex.id)
-    const next: ExceptionState = cur === 'open' ? 'reviewed' : 'open'
-    setState(ex.id, next)
-    toast({
-      title: next === 'reviewed' ? `${ex.id} marked reviewed` : `${ex.id} reopened`,
-      body: 'Saved to local browser state.',
-      tone: 'ok',
-      action: { label: 'Undo', run: () => setState(ex.id, cur) },
-    })
-  }
-
-  const markVisibleReviewed = () => {
-    const openIds = table.rows.filter((e) => reviewStateOf(states, e.id) === 'open').map((e) => e.id)
-    if (!openIds.length) return
-    setMany(openIds, 'reviewed')
-    toast({
-      title: `${openIds.length} exceptions marked reviewed`,
-      tone: 'ok',
-      action: { label: 'Undo', run: () => setMany(openIds, 'open') },
-    })
-  }
-
-  const columns: Column<ExceptionItem>[] = [
+  const filters = useFilters()
+  const { get, page, update } = filters
+  const search = useDebounced(get('search'), 300),
+    type = get('type'),
+    status = get('status'),
+    from = get('from'),
+    to = get('to'),
+    runId = get('runId'),
+    open = get('open')
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      financialRepository.exceptions({ search, page, limit: 20, type, status, from, to, runId }, signal),
+    [search, page, type, status, from, to, runId],
+  )
+  const list = useApiResource('exceptions:' + JSON.stringify([search, page, type, status, from, to, runId]), load)
+  const show = (x: Issue) => update('open', x.id)
+  const cols = [
+    ...columns,
     {
-      key: 'id',
-      header: 'ID',
-      sortable: true,
-      cell: (e) => <span className="font-mono text-[12px] text-ink-3">{e.id}</span>,
-    },
-    {
-      key: 'title',
-      header: 'Exception',
-      cell: (e) => (
-        <div className="max-w-[290px]">
-          <p className="truncate font-medium text-ink">{e.title}</p>
-          <p className="truncate text-[11.5px] text-ink-3">{e.invoice?.vendor ?? e.transaction?.counterparty}</p>
-        </div>
+      key: 'action',
+      header: '',
+      cell: (x: Issue) => (
+        <Button
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation()
+            show(x)
+          }}
+        >
+          Inspect
+        </Button>
       ),
     },
-    {
-      key: 'type',
-      header: 'Type',
-      cell: (e) => {
-        const meta = exceptionMeta[e.type]
-        return <Pill tone={meta.tone}>{meta.short}</Pill>
-      },
-    },
-    {
-      key: 'severity',
-      header: 'Severity',
-      sortable: true,
-      cell: (e) => <SeverityMark severity={e.severity} />,
-    },
-    {
-      key: 'amount',
-      header: 'Exposure',
-      align: 'right',
-      sortable: true,
-      cell: (e) => <span className="tnum font-medium text-ink">{money(e.amount)}</span>,
-    },
-    {
-      key: 'detectedAt',
-      header: 'Detected',
-      sortable: true,
-      cell: (e) => <span className="tnum text-ink-3">{dateShort(e.detectedAt)}</span>,
-    },
-    {
-      key: 'state',
-      header: 'Review',
-      sortable: true,
-      cell: (e) => <ReviewPill state={reviewStateOf(states, e.id)} />,
-    },
   ]
-
-  if (error) return <ErrorState message={error} onRetry={reload} />
-
-  const selectedState = selected ? reviewStateOf(states, selected.id) : 'open'
-
   return (
     <div className="space-y-5">
       <PageHeader
         index="03"
-        section="Exceptions"
-        title="Anomaly"
-        accent="review queue."
-        subtitle="Inspect duplicate submissions, missing payments, amount mismatches, and unmatched bank lines."
+        section="Reconciliation"
+        title="Exceptions"
+        subtitle="Investigate differences without changing invoices or payments. Difference is bank amount minus invoice value."
         actions={
-          <Button
-            size="sm"
-            variant="secondary"
-            icon={<Check />}
-            disabled={table.rows.every((e) => reviewStateOf(states, e.id) === 'reviewed')}
-            onClick={markVisibleReviewed}
-          >
-            Mark page reviewed
-          </Button>
+          <Link className="focus-ring text-sm text-accent" to="/app/reports">
+            Financial reports →
+          </Link>
         }
       />
-
-      {/* Review progress bar */}
-      <GlassSurface variant="primary" className="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-5">
-        <div className="min-w-[220px] flex-1">
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="eyebrow text-ink-3">Queue completion</span>
-            <span className="tnum font-mono text-[12px] text-ink-2">
-              {integer(progress.reviewed)} / {integer(progress.total)} reviewed
-            </span>
-          </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-paper-2">
-            <div
-              className="h-full rounded-full bg-accent transition-[width] duration-300"
-              style={{ width: `${progress.total ? (progress.reviewed / progress.total) * 100 : 0}%` }}
+      <Panel title="Investigations" meta={list.data ? list.data.total + ' results' : undefined}>
+        <div className="case-fields border-b border-line p-4">
+          <label>
+            Search exceptions
+            <input
+              type="search"
+              value={get('search')}
+              maxLength={120}
+              onChange={(e) => update('search', e.target.value)}
+              placeholder="Vendor or reference"
             />
-          </div>
+          </label>
+          <Filters filters={filters} />
         </div>
-      </GlassSurface>
-
-      <Panel title="Exceptions" meta={`${integer(table.total)} matching`}>
-        <div className="flex flex-col gap-3 border-b border-line px-4 py-3 2xl:flex-row 2xl:items-center 2xl:justify-between sm:px-5">
-          <Segmented<TypeFilter>
-            label="Filter exception type"
-            value={typeFilter}
-            onChange={setTypeFilter}
-            options={[
-              { value: 'all', label: 'All', count: counts.all },
-              { value: 'duplicate_invoice', label: 'Duplicate', count: counts.duplicate_invoice },
-              { value: 'missing_payment', label: 'Missing', count: counts.missing_payment },
-              { value: 'amount_mismatch', label: 'Mismatch', count: counts.amount_mismatch },
-              { value: 'unmatched_transaction', label: 'Unmatched', count: counts.unmatched_transaction },
-            ]}
-          />
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Select
-              label="State"
-              value={stateFilter}
-              onChange={setStateFilter}
-              className="w-full sm:w-[150px]"
-              options={[
-                { value: 'all', label: 'All' },
-                { value: 'open', label: 'Open' },
-                { value: 'reviewed', label: 'Reviewed' },
-              ]}
-            />
-            <Select
-              label="Severity"
-              value={sevFilter}
-              onChange={setSevFilter}
-              className="w-full sm:w-[150px]"
-              options={[
-                { value: 'all', label: 'All' },
-                { value: 'high', label: 'High' },
-                { value: 'medium', label: 'Medium' },
-                { value: 'low', label: 'Low' },
-              ]}
-            />
-            <SearchField value={search} onChange={setSearch} placeholder="ID, title, or vendor…" className="w-full sm:w-[210px]" />
-          </div>
-        </div>
-
-        <DataTable
-          caption="Exceptions"
-          columns={columns}
-          rows={table.rows}
-          rowKey={(e) => e.id}
-          sort={table.sort}
-          onSort={table.toggleSort}
-          onRowClick={setSelected}
-          selectedKey={selected?.id}
-          loading={loading}
-          empty={
-            <EmptyState
-              title="No exceptions match these filters"
-              body="Reset your filters to inspect all sample exceptions."
-              action={
-                <Button
-                  size="sm"
-                  onClick={() => {
-                    setTypeFilter('all')
-                    setStateFilter('all')
-                    setSevFilter('all')
-                    setSearch('')
-                  }}
-                >
-                  Clear filters
-                </Button>
-              }
-            />
-          }
-          mobileRow={(e) => (
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="font-mono text-[11px] text-ink-3">{e.id}</span>
-                  <SeverityMark severity={e.severity} withLabel={false} />
-                </div>
-                <p className="mt-0.5 truncate text-[13px] font-medium text-ink">{e.title}</p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="tnum text-[13px] font-medium text-ink">{money(e.amount)}</p>
-                <div className="mt-1">
-                  <ReviewPill state={reviewStateOf(states, e.id)} />
-                </div>
-              </div>
-            </div>
-          )}
-        />
-
-        <Pagination page={table.page} pageCount={table.pageCount} total={table.total} pageSize={table.pageSize} onPage={table.setPage} noun="exceptions" />
-      </Panel>
-
-      <Drawer
-        open={!!selected}
-        onClose={closeDrawer}
-        eyebrow={selected ? `Exception · ${selected.id}` : undefined}
-        title={selected?.title ?? ''}
-        width={680}
-        footer={
-          selected && (
-            <>
-              <Button
-                variant={selectedState === 'open' ? 'accent' : 'secondary'}
-                size="sm"
-                icon={selectedState === 'open' ? <Check /> : <RotateCcw />}
-                onClick={() => toggleReview(selected)}
-              >
-                {selectedState === 'open' ? 'Mark as reviewed' : 'Reopen exception'}
-              </Button>
-              <Button variant="primary" size="sm" onClick={closeDrawer}>
-                Done
-              </Button>
-            </>
-          )
-        }
-      >
-        {selected && (
-          <div className="space-y-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <Pill tone={exceptionMeta[selected.type].tone}>{exceptionMeta[selected.type].label}</Pill>
-                <SeverityMark severity={selected.severity} />
-                <ReviewPill state={selectedState} />
-              </div>
-              <span className="tnum text-[20px] font-semibold tracking-[-0.025em] text-ink">{money(selected.amount)}</span>
-            </div>
-
-            {/* Static mock AI explanation block */}
-            <div className="rounded-[10px] border border-accent/25 bg-accent-faint/70 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] uppercase tracking-[0.12em] text-accent-2">
-                  <Sparkles size={12} aria-hidden />
-                  Static example explanation
-                </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.1em] text-ink-3">Mock copy · no AI</span>
-              </div>
-              <p className="mt-2.5 text-[13.5px] leading-relaxed text-ink">{selected.explanation}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {selected.signals.map((sig) => (
-                  <span key={sig} className="rounded-full border border-line bg-surface px-2.5 py-0.5 font-mono text-[11px] text-ink-2">
-                    {sig}
-                  </span>
-                ))}
-              </div>
-              <div className="mt-3 border-t border-accent/15 pt-2.5 text-[12.5px] text-ink-2">
-                <span className="font-medium text-ink">Suggested action: </span>
-                {selected.suggestedAction}
-              </div>
-            </div>
-
-            <RecordComparison
-              invoice={selected.invoice}
-              transaction={selected.transaction}
-              relatedInvoice={selected.relatedInvoice}
-              status={STATUS_MAP[selected.type]}
-              amountDelta={selected.invoice && selected.transaction ? selected.transaction.amount - selected.invoice.amount : 0}
-              onOpenInvoice={(id) => {
-                closeDrawer()
-                navigate(`/app/invoices?open=${id}`)
-              }}
-              onOpenTransaction={(id) => {
-                closeDrawer()
-                navigate(`/app/transactions?open=${id}`)
-              }}
-            />
-
-            <div>
-              <label htmlFor="ex-note" className="eyebrow mb-2 block text-ink-3">
-                Reviewer note (stored locally)
-              </label>
-              <textarea
-                id="ex-note"
-                rows={3}
-                value={notes[selected.id] ?? ''}
-                onChange={(e) => setNote(selected.id, e.target.value)}
-                placeholder="Add an internal note or GL coding reference…"
-                className="w-full rounded-[8px] border border-line-2 bg-surface px-3 py-2.5 text-[13px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-ink-3 focus:border-accent focus:shadow-[0_0_0_3px_rgb(77_79_214/0.14)]"
-              />
-            </div>
-          </div>
+        {runId && (
+          <p className="px-4 py-2 text-sm">
+            Showing one run ·{' '}
+            <button className="focus-ring underline" onClick={() => update('runId', '')}>
+              Show all runs
+            </button>
+          </p>
         )}
-      </Drawer>
+        {list.error ? (
+          <ErrorState message={list.error} onRetry={list.reload} />
+        ) : (
+          <DataTable
+            caption="Investigations"
+            columns={cols}
+            rows={list.data?.items ?? []}
+            loading={list.loading}
+            rowKey={(x) => x.id}
+            onRowClick={show}
+            empty={
+              <EmptyState
+                title="No matching exceptions"
+                body="Clear the filters or run reconciliation to check a new set of records."
+              />
+            }
+            mobileRow={(x) => (
+              <div className="space-y-2 text-sm">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <strong>{categories[x.type]}</strong>
+                  <State value={x.state} />
+                </div>
+                <p className="break-words">
+                  {ref(x)} · {x.vendor_name ?? 'No vendor'}
+                </p>
+                <p className="text-xs text-ink-3">
+                  {date(x.created_at.slice(0, 10))} · Difference <span className={amount}>{money(x.amount_delta)}</span>
+                </p>
+              </div>
+            )}
+          />
+        )}
+        {list.data && (
+          <Pagination
+            page={page}
+            pageSize={20}
+            pageCount={list.data.pages}
+            total={list.data.total}
+            onPage={(n) => update('page', String(n))}
+          />
+        )}
+      </Panel>
+      {open && <Inspector key={open} id={open} close={() => update('open', '')} refresh={list.reload} />}
     </div>
+  )
+}
+
+function Inspector({ id, close, refresh }: { id: string; close: () => void; refresh: () => void }) {
+  const user = useContext(WorkspaceIdentity)
+  const [page, setPage] = useState(1)
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const row = (await financialRepository.exceptions({ exceptionId: id, limit: 1 }, signal)).items[0]
+      if (!row) throw new Error('This exception is unavailable. Close this panel and refresh the list.')
+      return row
+    },
+    [id],
+  )
+  const issue = useApiResource('case:' + id, load)
+  const history = useApiResource(
+    'timeline:' + id + ':' + page,
+    useCallback(
+      (signal: AbortSignal) =>
+        api<Timeline>(
+          'exceptions/' + encodeURIComponent(id) + '/history?page=' + page + '&limit=10',
+          'GET',
+          undefined,
+          undefined,
+          signal,
+        ),
+      [id, page],
+    ),
+  )
+  const x = issue.data,
+    h = history.data
+  const [body, setBody] = useState(''),
+    [confirm, setConfirm] = useState(''),
+    [error, setError] = useState(''),
+    [busy, setBusy] = useState(false)
+  const active = useRef<AbortController | null>(null)
+  useEffect(() => () => active.current?.abort(), [])
+  async function save(action: string) {
+    if (active.current || !h || !user) return
+    const request = new AbortController()
+    active.current = request
+    setBusy(true)
+    setError('')
+    try {
+      await api(
+        'exceptions/' + encodeURIComponent(id) + '/review',
+        'POST',
+        { version: h.version, reason: body.trim(), action, requestKey: crypto.randomUUID() },
+        user.csrfToken,
+        request.signal,
+      )
+      if (request.signal.aborted) return
+      setBody('')
+      setConfirm('')
+      setPage(1)
+      history.reload()
+      refresh()
+    } catch (e) {
+      if (!request.signal.aborted) {
+        setConfirm('')
+        setError(e instanceof Error ? e.message : 'Check the latest history before retrying.')
+      }
+    } finally {
+      active.current = null
+      setBusy(false)
+    }
+  }
+  const action =
+    h?.state === 'under_review'
+      ? 'resolved'
+      : h && ['resolved', 'reviewed'].includes(h.state)
+        ? 'reopened'
+        : 'under_review'
+  const label =
+    action === 'resolved' ? 'Resolve investigation' : action === 'reopened' ? 'Reopen investigation' : 'Start review'
+  return (
+    <Drawer open title={x ? categories[x.type] : 'Investigation'} eyebrow="Investigation" onClose={()=>{if(!busy)close()}} width={640}>
+      {issue.error ? (
+        <ErrorState message={issue.error} onRetry={issue.reload} />
+      ) : !x ? (
+        <Loading />
+      ) : (
+        <div className="space-y-5 text-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <FinancialStatus value={x.result_status} />
+            <Link className="focus-ring text-accent underline" to={'/app/reconciliation?runId=' + x.run_id}>
+              Open reconciliation run
+            </Link>
+          </div>
+          <p>{evidenceReason(x.evidence.reason)}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <section className="min-w-0 rounded-lg border border-line p-3">
+              <p className="eyebrow">Invoice</p>
+              <strong className="block break-words">{x.invoice_number ?? 'No invoice linked'}</strong>
+              <p className="break-words">{x.vendor_name}</p>
+              <p className={amount}>{money(x.invoice_amount)}</p>
+              {x.invoice_issue_date && (
+                <small>
+                  Issued {date(x.invoice_issue_date)} · Due {x.invoice_due_date && date(x.invoice_due_date)}
+                </small>
+              )}
+            </section>
+            <section className="min-w-0 rounded-lg border border-line p-3">
+              <p className="eyebrow">Bank {x.transaction_direction}</p>
+              <strong className="block break-words">{x.transaction_reference ?? 'No bank line linked'}</strong>
+              <p className="break-words">{x.transaction_description}</p>
+              <p className={amount}>{money(x.transaction_amount)}</p>
+              {x.transaction_date && <small>{date(x.transaction_date)}</small>}
+            </section>
+          </div>
+          <div className="flex flex-wrap justify-between gap-2">
+            <span>Bank minus invoice</span>
+            <strong className={amount}>{x.amount_delta === null ? 'No comparison' : money(x.amount_delta)}</strong>
+          </div>
+          {history.error ? (
+            <ErrorState message={history.error} onRetry={history.reload} />
+          ) : !h ? (
+            <Loading />
+          ) : (
+            <>
+              <section className="case-action space-y-3 rounded-xl border border-line bg-paper-2 p-4">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <h3 className="font-semibold">Investigation status</h3>
+                  <State value={h.state} />
+                </div>
+                {user?.permissions.includes('review') && (
+                  <>
+                    <label>
+                      Investigation findings
+                      <textarea
+                        rows={3}
+                        maxLength={1000}
+                        disabled={busy || !!confirm}
+                        value={body}
+                        onChange={(e) => setBody(e.target.value)}
+                        placeholder="Describe what you checked and why."
+                      />
+                    </label>
+                    <p className="text-xs text-ink-3">
+                      Notes need 3 characters. Resolution needs 15. Closing a case does not settle an invoice or change
+                      payments.
+                    </p>
+                    {error ? (
+                      <div role="alert">
+                        <p className="text-bad">{error}</p>
+                        <Button
+                          onClick={() => {
+                            setError('')
+                            setPage(1)
+                            history.reload()
+                            refresh()
+                          }}
+                        >
+                          Reload history
+                        </Button>
+                      </div>
+                    ) : confirm ? (
+                      <div role="group" aria-label="Confirm decision" className="space-y-2">
+                        <p>{label}? This decision will stay in the history.</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button disabled={busy} variant="primary" onClick={() => void save(confirm)}>
+                            Confirm decision
+                          </Button>
+                          <Button disabled={busy} onClick={() => setConfirm('')}>
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        <Button disabled={busy || body.trim().length < 3} onClick={() => void save('note')}>
+                          Save note
+                        </Button>
+                        <Button
+                          variant="primary"
+                          disabled={busy || body.trim().length < (action === 'resolved' ? 15 : 3)}
+                          onClick={() => setConfirm(action)}
+                        >
+                          {label}
+                        </Button>
+                      </div>
+                    )}
+                    {busy && <p role="status">Saving findings…</p>}
+                  </>
+                )}
+              </section>
+              <section>
+                <h3 className="font-semibold">Investigation history</h3>
+                {!h.total && <p className="mt-2 text-ink-3">No findings recorded yet.</p>}
+                {h.items.map((item, i) => (
+                  <article key={i} className="space-y-1 border-b border-line py-3">
+                    <strong>
+                      {item.before_state && item.after_state
+                        ? states[item.before_state] + ' → ' + states[item.after_state]
+                        : 'Note'}
+                    </strong>
+                    <p className="whitespace-pre-wrap break-words">{item.body}</p>
+                    <p className="text-xs text-ink-3">
+                      {item.author_name ?? 'Workspace member'} · {new Date(item.created_at).toLocaleString()}
+                    </p>
+                  </article>
+                ))}
+                {h.pages > 1 && (
+                  <Pagination page={page} total={h.total} pageCount={h.pages} pageSize={10} onPage={setPage} />
+                )}
+              </section>
+            </>
+          )}
+        </div>
+      )}
+    </Drawer>
   )
 }
