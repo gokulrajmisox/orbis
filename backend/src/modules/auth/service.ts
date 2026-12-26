@@ -117,6 +117,7 @@ export async function service(db: DB, secret: string) {
       role: p.role_name,
       permissions: roles[p.role_name],
       csrfToken: csrf(token),
+      motion: preferences((p as Identity & {prefs?:Preferences}).prefs ?? null).motion,
       workspaces: p.choices,
     };
   }
@@ -136,7 +137,7 @@ export async function service(db: DB, secret: string) {
         } = await db.pool.query<
           Identity & { recent: boolean; prefs: Preferences | null }
         >(
-          readSql(op === "prefs", refresh),
+          readSql(op !== "workspaces", refresh),
           refresh
             ? [
                 digest,

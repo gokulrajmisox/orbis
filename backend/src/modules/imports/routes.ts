@@ -48,9 +48,9 @@ import {
 const columns =
   "id,kind,filename,status,rows,errors,created_at,confirmed_at,account_id,coverage_from::text,coverage_to::text,complete,parser,encode(digest,'hex') as checksum";
 const directory =
-  "(SELECT coalesce(json_agg(v),'[]') FROM (SELECT id,code,name FROM vendors WHERE workspace_id=l.workspace) v) vendors";
+  "(SELECT coalesce(json_agg(v),'[]') FROM (SELECT id,code,name,version FROM vendors WHERE workspace_id=l.workspace AND active) v) vendors";
 const accounts =
-  "(SELECT coalesce(json_agg(a),'[]') FROM (SELECT id,code,label,last_four FROM bank_accounts WHERE workspace_id=l.workspace ORDER BY code) a) accounts";
+  "(SELECT coalesce(json_agg(a),'[]') FROM (SELECT id,code,label,last_four FROM bank_accounts WHERE workspace_id=l.workspace AND active ORDER BY code) a) accounts";
 const details =
   "(SELECT row_to_json(d) FROM (SELECT " +
   columns +
@@ -484,6 +484,13 @@ export function importRoutes(
             }
             const target = existing?.id ?? id;
             if (action === "confirm") {
+              // Directory changes share the workspace lock. Reject stale previews before publication.
+              const ids = new Set(result!.records.map(row => row.vendor_id).filter(Boolean));
+              const selected = p.vendors.filter(v=>ids.has(v.id));
+              const check = await c.query(
+                "SELECT (SELECT count(*) FROM vendors v JOIN jsonb_to_recordset($2) x(id uuid,version int) USING(id,version) WHERE v.workspace_id=$1 AND v.active)::int n, ($3::uuid IS NULL OR EXISTS(SELECT FROM bank_accounts WHERE workspace_id=$1 AND id=$3 AND active)) valid",
+                [w,JSON.stringify(selected),meta.account??null]);
+              if(check.rows[0].n!==ids.size || !check.rows[0].valid) throw stale();
               await publish(c, p, id, meta, result!.records);
               const receipt = await c.query(
                 "UPDATE imports SET status='confirmed',confirmed_at=now(),confirmed_by=$2,source_csv=NULL,complete=$3 WHERE id=$1 AND status='ready' RETURNING " +
