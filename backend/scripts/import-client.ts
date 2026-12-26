@@ -4,9 +4,10 @@ import { database } from "../src/plugins/database.js";
 import { service } from "../src/modules/auth/service.js";
 import { createApp } from "../src/app.js";
 
-export async function harness() {
+export async function harness(nodeEnv: "test" = "test") {
   const target = await verified(true);
-  const cfg = config({ ...process.env, NODE_ENV: "test", LOG_LEVEL: "silent" });
+  target.c.on("error", () => console.error("Disposable admin connection lost"));
+  const cfg = config({ ...process.env, NODE_ENV: nodeEnv, LOG_LEVEL: "silent" });
   const db = database(target.pooled);
   const app = createApp(cfg, await service(db, cfg.secret), db);
   app.addHook("onError", async (_req, _reply, e) => {
@@ -17,6 +18,8 @@ export async function harness() {
       e.name,
       code && /^[A-Z0-9_]+$/.test(code) ? code : "unknown",
       e.message === "Query read timeout" ? "timeout" : "",
+      code === "42601" ? e.message.replace(/\b[0-9a-f-]{20,}\b/gi, "[redacted]").replace(/\b\d+\b/g, "[n]").slice(0, 120) : "",
+      /^(?:syntax error at or near "[^"]+"|column [a-z_][a-z0-9_.]* does not exist|permission denied for (?:table|column) [a-z_][a-z0-9_.]*)$/i.test(e.message) ? e.message : "",
       "frame",
       e.stack?.match(/(?:routes|csv|app)\.ts:\d+/)?.[0],
     );
@@ -56,7 +59,7 @@ export async function harness() {
         signal: AbortSignal.timeout(60000),
       });
       const data = response.status === 204 ? null : await response.json();
-      return { status: response.status, data };
+      return { status: response.status, data, serverTiming: response.headers.get("server-timing") };
     }
     return { call, cookie, csrf };
   }

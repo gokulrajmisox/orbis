@@ -129,6 +129,23 @@ describe.skipIf(process.env.ORBIS_TEST_APPROVED !== "yes")(
       });
       expect(await db.client.vendors.count()).toBe(0);
     });
+    it("ledger policies check session context even without a workspace predicate", async () => {
+      const c = await db.pool.connect();
+      const query = ["invoices","transactions","payment_allocations","reconciliation_results"]
+        .map(table => "SELECT DISTINCT workspace_id FROM " + table).join(" UNION ");
+      try {
+        await c.query("BEGIN");
+        await c.query("SELECT set_config('orbis.workspace',$1,true),set_config('orbis.member',$2,true),set_config('orbis.digest',$3,true)",[w,m,digest.toString("hex")]);
+        expect((await c.query(query)).rows).toEqual([{workspace_id:w}]);
+        await c.query("SELECT set_config('orbis.workspace','00000000-0000-4000-8000-000000000002',true)");
+        expect((await c.query(query)).rows).toEqual([]);
+        await c.query("ROLLBACK");
+        expect((await c.query(query)).rows).toEqual([]);
+      } finally {
+        await c.query("ROLLBACK");
+        c.release();
+      }
+    });
     it("RLS denies foreign write", async () => {
       const c = await db.pool.connect();
       try {
