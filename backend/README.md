@@ -1,6 +1,6 @@
-# ORBIS backend • Phase 5
+# ORBIS backend
 
-Independent ESM package for Node 24. Run from D:\orbis\backend in PowerShell. For the client, open ORBIS, enter the workspace and choose **Import CSV**. Use the provisioned work account. The other workspace pages still show demo data. Do not upload client documents to the synthetic test environment.
+Independent ESM package for Node 24. Run from D:\orbis\backend in PowerShell. For the client, open ORBIS, enter the workspace and choose **Import CSV**. Use the provisioned work account. For development, verify the private environment and run `npm.cmd run status` before `npm.cmd run dev`. Follow the [root startup guide](../README.md) for the frontend. Do not upload client documents to the synthetic test environment.
 
 ~~~powershell
 npm.cmd ci
@@ -19,7 +19,9 @@ This workspace already has a private generated .env. Keep it local and restrict 
 npm.cmd run test:db
 # Build the frontend in the repository root before running Chrome
 npm.cmd --prefix .. run build
+npm.cmd run test:frontend
 npm.cmd run test:browser
+npm.cmd run bench:financial-reads -- --workflow
 npm.cmd run bench:imports
 node_modules/.bin/tsx.cmd scripts/import-reads.ts
 npm.cmd run demo
@@ -27,7 +29,7 @@ npm.cmd run demo
 
 Run the demo separately from tests. In another terminal from the repository root run `npm.cmd run dev -- --port 5173 --strictPort` and open http://localhost:5173. The Vite proxy routes /api to loopback port 8000. The demo command verifies the separate disposable target and migration before starting the restricted runtime. Browser tests use installed Chrome, the built app, a private loopback proxy on 5196 and real synthetic logins. Tests and benchmarks leave synthetic ledger and audit evidence. Run the test suite first to provision the synthetic directory and fixtures. Never run these against client or production data.
 
-Phase 5 migration approval covers only orbis-disposable-test. The regular migration command is blocked pending separate approval. The ordinary dev database lacks the CSV migration. Do not point clients at it. Deployment will require HTTPS, a same-origin reverse proxy with bounded multipart requests, a provisioned directory and accounts, private database credentials and an approved retention policy. See [CSV rules](../docs/FILE_INGESTION.md), [API](../docs/API_CONTRACT.md) and [verification](../docs/PHASE_5_REPORT.md).
+The approved development database has eight migrations through 202612270001_directory. Use only the guarded development migration command `npm.cmd run migrate` for reviewed and authorized changes after checking pinned identity and roles. See [final acceptance](../docs/FINAL_ACCEPTANCE_REPORT.md) and the [deployment guide](../docs/DEPLOYMENT_GUIDE.md). Deployment will require HTTPS, a same-origin reverse proxy with bounded multipart requests, a provisioned directory and accounts, private database credentials and an approved retention policy. See [CSV rules](../docs/FILE_INGESTION.md), [API](../docs/API_CONTRACT.md) and [verification](../docs/PHASE_5_REPORT.md).
 
 For source development use npm.cmd run dev. Server entry point enforces runtime readiness before binding loopback. Health, readiness and [interactive docs](http://localhost:8000/docs) require a running service. Production does not register docs. Read [authentication guide](../docs/AUTHENTICATION_GUIDE.md) and [verification report](../docs/PHASE_4_REPORT.md).
 

@@ -1,5 +1,30 @@
 # ORBIS API • /api/v1
 
+## Settings and directory (Phase 7D)
+
+GET /me now includes the current motion preference. GET /me/preferences and PATCH /me/preferences read and save versioned preferences for the signed-in membership. The workspace exposes motion only.
+
+Use /directory/vendors or /directory/accounts relative to /api/v1. GET accepts search (literal substring up to 100 characters) and page from 1. Admin and analyst see 25 items per page and a more flag. Records carry id, name, code, version, active and last_four on accounts. POST requires name and code plus lastFour for accounts. Codes use 1–32 letters, digits, hyphens or underscores and start with a letter or digit. New codes are uppercased. Account names and codes allow at most four digits each. PATCH requires id, version, name and active. Both mutations require admin, session, approved Origin and X-CSRF-Token. Both return id and version. Duplicate codes and stale versions return 409. The API has no directory deletion or code reassignment route. Inactive entries are excluded from new import validation.
+
+## Investigations and reports (Phase 7C)
+
+These routes take precedence over earlier read contracts and proposals below. All use the active workspace in the authenticated session. Amounts are integer paise encoded as strings. Pages start at 1, with a default limit of 50 and maximum of 100. Dates use YYYY-MM-DD inclusive bounds.
+
+| Route | Input | Result |
+|---|---|---|
+| GET /exceptions | search, type, status, from/to on creation, runId, exceptionId, page, limit, sort (date, exposure, severity, type), order (asc, desc) | items, total, page, limit, pages. Each item includes version, state, result_status, linked evidence, amount_delta and available source amounts |
+| GET /exceptions/:id/history | page, limit | Current state and version with paged findings and transitions |
+| POST /exceptions/:id/review | JSON action, version, reason, requestKey (fresh UUID) | 200 with state and incremented version |
+| GET /reports/summary | from/to on run cutoff, accountId, runId, historyPage, vendor, type, status, page, limit | Selected completed run, available history, totals and paged evidence. Defaults to the newest eligible run |
+| GET /reports/export | Same filters with required runId | UTF-8 CSV attachment across all result pages. Requires export permission and rejects over 2,000 rows with 422 |
+| GET /reports | Existing run summary filters | Paginated completed runs |
+
+Use type values amount_mismatch, duplicate_invoice, missing_payment, unmatched_transaction, pending or manual_review. Status selects investigation state independently of the matching result. Vendor matches literal name or code. The report uses distinct primary invoice and bank records within one run. See [calculation rules](PHASE_7C_REPORT.md).
+
+Review requires an allowed Origin, session, X-CSRF-Token and both write and review permissions. Send action under_review from open or reopened, resolved from under_review, or reopened from resolved or legacy reviewed. Action note preserves state. Every action requires 3–1,000 trimmed characters and resolution requires at least 15 with a letter. Reload history after a lost response or 409 before deciding whether to submit again. No action adjusts financial records.
+
+Expect 400 for invalid inputs, 401 for missing or expired authentication, 403 for rejected permissions or request protections, 404 for unavailable cases or selected runs, and 409 for conflicting versions, duplicate keys or invalid transitions.
+
 ## Implemented CSV endpoints • Phase 5
 
 This section takes precedence over the original proposal below. POST /auth/login with email and password establishes the HTTP-only session. GET /me returns current permissions and csrfToken. The active workspace comes exclusively from that session. All import routes require an active admin or analyst. Send an allowed Origin and X-CSRF-Token on every mutation including DELETE. Use same-origin requests. Errors contain error.code, error.message and error.requestId. The server also returns x-request-id and no-store.
@@ -31,6 +56,28 @@ All routes below are relative to `/api/v1`. They use the active server-managed s
 | GET `/reconciliation/runs/:id/results?page=1&limit=50` | Run UUID and optional page | 200 `{ status, items, page, limit }`; amounts are decimal integer strings in paise |
 
 Only confirmed invoice and statement imports in the caller's workspace are accepted. Statement coverage end is the run cutoff. Results, exceptions, exact matched allocations and completed state publish atomically. Current outcomes are `matched`, `amount_mismatch`, `duplicate`, `missing_payment`, `pending`, `unmatched`, and `manual_review`. Caller-selected rules/cutoff, explicit retry/cancel, and global result search remain unimplemented.
+
+## Live financial read additions — Phase 7B
+
+The Overview response now includes a ledger object with matched, matchedAmount, unresolved and unresolvedAmount. Counts partition the invoice population by each invoice's most recent completed result (finished_at then result ID descending). Date filters restrict invoice issue dates. A missing result counts as unresolved. The top-level matchedInvoices and matchedInvoiceAmount refer to distinct invoices matched by the single latest completed run within the cutoff bounds, limited to that invoice population. matchedPaymentVolume remains the allocated payment amount for the selected run. Never sum these amounts together.
+
+Both lists support literal, case-insensitive substring search. The invoice list includes allocated_amount for its current matched result. Transaction pages also return accounts (id, label, last_four) for the filter. History in both detail responses uses the same completion ordering as the lists. Permissions for these records are subject to existing restrictive RLS policies. The live workspace presents an access notice to members without write permission so hidden rows are not mistaken for a zero balance.
+
+## Implemented financial read APIs — Phase 7A
+
+All routes are authenticated, use the session's active workspace, set transaction-local RLS context, and return `Cache-Control: no-store`. There is no client workspace selector. Money fields are decimal integer strings in paise; nullable comparisons remain `null`. Lists return `{ items, total, page, limit, pages }` and stable ID tie-breaks. Page size defaults to 50 and is capped at 100. Empty lists return `items: []` and `total: 0`.
+
+| Method and route | Query | Success |
+|---|---|---|
+| GET `/overview?from=YYYY-MM-DD&to=YYYY-MM-DD` | Optional invoice/transaction date bounds and latest completed run cutoff bounds | Persisted invoice totals, gross bank transaction total plus separate debit/credit totals, unresolved invoice totals, latest-run outcomes and allocated volume, open exception exposure, and five recent imports/runs. Historical runs are not summed together. |
+| GET `/invoices?page=1&limit=50&search=...&status=matched&from=...&to=...&sort=date&order=desc` | Search, latest completed classification, issue-date range, stable sort (`date`, `amount`, `number`, `vendor`) | Invoice, vendor, source import IDs, exact amount and dates. |
+| GET `/invoices/:id` | Invoice UUID | Workspace-scoped invoice, vendor, exact recorded allocation, source filename/row and historical result evidence with run ID, transaction reference, difference and reason. |
+| GET `/transactions?page=1&limit=50&search=...&status=unmatched&direction=debit&accountId=<uuid>&from=...&to=...&sort=date&order=desc` | Search, latest completed classification, direction (`debit`/`credit`), authorized bank account, posted-date range, stable sort (`date`, `amount`, `reference`) | Bank transaction, optional vendor, source import/account label, exact amount/direction, latest persisted classification and matched invoice number where available. |
+| GET `/transactions/:id` | Transaction UUID | Workspace-scoped transaction, vendor, source file/row, bank account label and historical result evidence with run ID, invoice number, exact difference and reason. |
+| GET `/exceptions?page=1&limit=50&search=...&status=open&type=amount_mismatch&from=...&to=...&runId=<uuid>` | Persisted state (`open`/`reviewed`), type, date, run and reference search | Exception plus persisted result evidence and nullable related invoice/transaction values. |
+| GET `/reports?page=1&limit=50&from=...&to=...` | Reconciliation run cutoff period | One summary per completed run, with invoice and transaction counts separately and discrepancy totals in paise. Each run is counted once. |
+
+Read APIs use one PostgreSQL statement per request with correlated aggregate/list projections and joined detail fields; there are no per-row network queries. Invoice status and transaction status use the newest completed result per record. Overview matched volume is restricted to its one latest completed run to avoid historical allocation duplication; invoice totals, transaction totals and allocation totals remain separate measures. Invoice detail allocation is limited to allocations in the latest completed matched result. `direction` filtering is applied by PostgreSQL. Migration `202612250001_financial_read_indexes` adds workspace/date/id indexes for invoice issue dates and transaction posting dates, justified by the date-sorted ledger access plans. The restricted runtime role remains the application connection; all money values cross the API as decimal integer strings in paise. Development/test-only `Server-Timing` reports pool acquisition, database statement and total server duration; test access requires the guarded approval flag and production does not emit it.
 
 ## Shared operation rules
 

@@ -1,6 +1,6 @@
 # Neon PostgreSQL 18 • Phase 4 local setup
 
-The two authorized schema-only branches now have the Phase 4 migration. See PHASE_4_REPORT.md for branch identities. The root dev branch is separate. Use dedicated empty targets with synthetic records only. A Neon project name does not uniquely identify an endpoint. Confirm endpoint, project, branch, region, database and role in the authorized Neon console before writing the local confirmation. Do not use production, a shared database or a clone containing company data.
+The two authorized development and disposable branches now have eight migrations through 202612270001_directory. See [deployment notes](DEPLOYMENT_GUIDE.md) before applying changes. See PHASE_4_REPORT.md for branch identities. The root dev branch is separate. Use dedicated empty targets with synthetic records only. A Neon project name does not uniquely identify an endpoint. Confirm endpoint, project, branch, region, database and role in the authorized Neon console before writing the local confirmation. Do not use production, a shared database or a clone containing company data.
 
 ## Target preparation
 
@@ -31,7 +31,7 @@ Edit only D:\orbis\backend\.env. Do not print this file. The [template](../backe
 
 ## Guarded workflow
 
-From backend, use npm.cmd run generate and npm.cmd run build first. Review [migration](../backend/prisma/migrations/202612230001_foundation/migration.sql). Use these commands only after confirming authorization.
+From backend, use npm.cmd run generate and npm.cmd run build first. Review the [migration chain](../backend/prisma/migrations). Use these commands only after confirming authorization.
 
 1. npm.cmd run test:db checks separate test target, deploys and checks status and diff, then runs the isolated suite including two seed passes, real runtime RLS and FK tests. Requires TEST_* and development NEON_HOST for comparison. Reproduce on a second empty disposable branch by explicitly repinning test metadata. Never reset a shared target.
 2. npm.cmd run migrate checks development target, runs Prisma migrate deploy, status and live schema diff. npm.cmd run status repeats checks without deploying. Prisma diff is supplementary. Verify custom SQL, RLS, triggers and privileges with runtime tests because ORM diff cannot establish them.
