@@ -29,6 +29,10 @@ export function database(url: URL, max = 5) {
  AND NOT EXISTS (SELECT FROM pg_auth_members WHERE member=pg_roles.oid)
  AND (SELECT count(*)=21 FROM pg_class WHERE relnamespace='public'::regnamespace AND relkind='r' AND relrowsecurity AND relforcerowsecurity AND relowner<>current_user::regrole)
  AND NOT has_table_privilege(current_user,'public.audit_logs','UPDATE,DELETE,TRUNCATE')
+ AND has_column_privilege(current_user,'public.vendors','active','UPDATE')
+ AND has_column_privilege(current_user,'public.bank_accounts','version','UPDATE')
+ AND NOT has_table_privilege(current_user,'public.vendors','DELETE,TRUNCATE')
+ AND NOT has_table_privilege(current_user,'public.bank_accounts','DELETE,TRUNCATE')
  AND has_table_privilege(current_user,'public.audit_logs','INSERT') AS ok FROM pg_roles WHERE rolname=current_user`,
         });
         return r.rows[0]?.ok === true;

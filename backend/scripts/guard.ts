@@ -70,6 +70,10 @@ export async function verified(test: boolean) {
               "202612240001_csv_staging",
               "202612240002_reconciliation_runtime",
               "202612240003_reconciliation_read_columns",
+              "202612250001_financial_read_indexes",
+              "202612260001_ledger_scope_plan",
+              "202612260002_exception_workflow",
+              "202612270001_directory",
             ].includes(
               x.migration_name,
             ) || !x.finished_at,

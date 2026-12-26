@@ -113,6 +113,8 @@ model user_preferences {
 }
 
 model vendors {
+  active Boolean @default(true)
+  version Int @default(1)
   id                          String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   created_at                  DateTime       @default(now()) @db.Timestamptz(6)
   workspace_id                String         @db.Uuid
@@ -130,6 +132,8 @@ model vendors {
 }
 
 model bank_accounts {
+  active Boolean @default(true)
+  version Int @default(1)
   id                      String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   created_at              DateTime   @default(now()) @db.Timestamptz(6)
   workspace_id            String     @db.Uuid
@@ -231,6 +235,7 @@ model invoices {
   @@unique([workspace_id, import_id, row_no])
   @@index([workspace_id, import_id, vendor_id, normalized_number])
   @@index([workspace_id, import_id, issue_date, id])
+  @@index([workspace_id, issue_date, id], map: "invoices_workspace_issue_id_idx")
   @@index([workspace_id, import_id, due_date])
   @@index([workspace_id, vendor_id])
 }
@@ -277,6 +282,7 @@ model transactions {
   @@index([workspace_id, import_id, reference])
   @@index([workspace_id, import_id, invoice_reference])
   @@index([workspace_id, import_id, posted, id])
+  @@index([workspace_id, posted, id], map: "transactions_workspace_posted_id_idx")
   @@index([workspace_id, vendor_id])
 }
 
@@ -402,6 +408,7 @@ model exceptions {
 }
 
 model exception_notes {
+  author_name      String?
   id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   created_at       DateTime    @default(now()) @db.Timestamptz(6)
   workspace_id     String      @db.Uuid
