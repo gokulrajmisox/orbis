@@ -89,7 +89,7 @@ export function reconciliationRoutes(pool: Pool, auth: Auth, secret: string, coo
     }
     async function runJob(id: string, d: Buffer) {
       const started = performance.now();
-      let stage="claim", acquiredAt=started, acquisitionMs=0, transactionStarted=0, transactionMs=0;
+      let stage="claim";
       let retrievalMs=0,computeMs=0,persistMs=0,resultCount=0;
       let run: Run | undefined;
       try {
@@ -163,8 +163,12 @@ export function reconciliationRoutes(pool: Pool, auth: Auth, secret: string, coo
               const ids=duplicateGroups.get((inv.vendorId??"")+"|"+inv.normalizedNumber.toUpperCase())??[];
               originalId=ids.find(v=>v!==x.invoiceId)??null;
             }
-            return { id:randomUUID(),invoice_id:x.invoiceId,transaction_id:x.transactionId,original_id:originalId,
-              status:x.status,amount_delta:x.delta?.toString()??null,date_delta:x.dateDelta,evidence:{...x.evidence,rule:RULE} };
+            // The persisted duplicate schema describes an invoice candidate,
+            // not an allocation. Preserve any associated payment as evidence
+            // while keeping it out of the relational allocation columns.
+            const duplicateCandidate = x.status === "duplicate" && x.invoiceId !== null && x.transactionId !== null;
+            return { id:randomUUID(),invoice_id:x.invoiceId,transaction_id:duplicateCandidate?null:x.transactionId,original_id:originalId,
+              status:x.status,amount_delta:x.delta?.toString()??null,date_delta:x.dateDelta,evidence:{...x.evidence,...(duplicateCandidate?{candidateTransactionId:x.transactionId}:{}),rule:RULE} };
           });
           for (let i=0;i<values.length;i+=1000) {
             const batch=values.slice(i,i+1000);
@@ -179,8 +183,8 @@ export function reconciliationRoutes(pool: Pool, auth: Auth, secret: string, coo
             `INSERT INTO payment_allocations(workspace_id,result_id,amount)
              SELECT $1,x.id::uuid,x.amount::bigint FROM jsonb_to_recordset($2::jsonb) x(id text,amount text)`,
             [p.workspace,JSON.stringify(matched.map(x=>({id:x.id,amount:input.invoices.find(i=>i.id===x.invoice_id)!.amount.toString()})))]);
-          const exceptionTypes: Record<string,string>={duplicate:"duplicate_invoice",missing_payment:"missing_payment",amount_mismatch:"amount_mismatch",unmatched:"unmatched_transaction",manual_review:"manual_review"};
-          const issues=values.filter(x=>x.status!=="matched"&&x.status!=="pending").map(x=>({result_id:x.id,type:exceptionTypes[x.status],severity:x.status==="missing_payment"||x.status==="amount_mismatch"?"high":"medium",title:String(x.evidence.reason??x.status).replaceAll("_"," "),exposure:x.status==="amount_mismatch"&&x.amount_delta?String(BigInt(x.amount_delta)<0n?-BigInt(x.amount_delta):BigInt(x.amount_delta)):null}));
+          const exceptionTypes: Record<string,string>={pending:"pending",duplicate:"duplicate_invoice",missing_payment:"missing_payment",amount_mismatch:"amount_mismatch",unmatched:"unmatched_transaction",manual_review:"manual_review"};
+          const issues=values.filter(x=>x.status!=="matched").map(x=>({result_id:x.id,type:exceptionTypes[x.status],severity:x.status==="missing_payment"||x.status==="amount_mismatch"?"high":"medium",title:String(x.evidence.reason??x.status).replaceAll("_"," "),exposure:x.status==="amount_mismatch"&&x.amount_delta?String(BigInt(x.amount_delta)<0n?-BigInt(x.amount_delta):BigInt(x.amount_delta)):null}));
           if(issues.length) await bulkInsert(c,
             `INSERT INTO exceptions(workspace_id,result_id,type,severity,title,exposure)
              SELECT $1,x.result_id::uuid,x.type,x.severity,x.title,x.exposure::bigint FROM jsonb_to_recordset($2::jsonb) x(result_id text,type text,severity text,title text,exposure text)`,
@@ -193,8 +197,8 @@ export function reconciliationRoutes(pool: Pool, auth: Auth, secret: string, coo
         const pg = e as { code?: unknown; constraint?: unknown };
         const code=e instanceof Fault?e.code:typeof pg.code==="string"&&/^[0-9A-Z]{5}$/.test(pg.code)?"DATABASE_"+pg.code:e instanceof Error&&/timeout/i.test(e.message)?"DATABASE_TIMEOUT":e instanceof TypeError?"PROCESSING_TYPE_ERROR":"PROCESSING_FAILED";
         const safeMessage=e instanceof Error?e.message.replace(/[\r\n\t]/g," ").replace(/(?:postgres(?:ql)?:\/\/|[\w.+-]+@[\w.-]+|\b[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}\b|\b\d{6,}\b)/gi,"[redacted]").slice(0,160):"non-error exception";
-        try { api.log.error({event:"reconciliation_job_failed",runId:id,stage,code,exceptionName:e instanceof Error?e.name:"unknown",safeMessage,transactionMs:Math.round(transactionMs),connectionAcquisitionMs:Math.round(acquisitionMs),attempts:run?.attempts,workerOwner:globalThis.process.pid,leaseSeconds,leaseState:run?"claimed":"unclaimed",constraint:typeof pg.constraint==="string"&&/^[a-zA-Z0-9_]{1,80}$/.test(pg.constraint)?pg.constraint:undefined}); } catch { /* diagnostics must not interfere with state persistence */ }
-        if(globalThis.process?.env.ORBIS_TEST_APPROVED==="yes") { try { console.error("RECONCILIATION_DIAGNOSTIC",JSON.stringify({runId:id,stage,code,exceptionName:e instanceof Error?e.name:"unknown",safeMessage,transactionMs:Math.round(transactionMs),connectionAcquisitionMs:Math.round(acquisitionMs),attempts:run?.attempts,workerOwner:globalThis.process.pid,leaseState:run?"claimed":"unclaimed"})); } catch { /* test diagnostics are best effort */ } }
+        try { api.log.error({event:"reconciliation_job_failed",runId:id,stage,code,exceptionName:e instanceof Error?e.name:"unknown",safeMessage,attempts:run?.attempts,workerOwner:globalThis.process.pid,leaseSeconds,leaseState:run?"claimed":"unclaimed",constraint:typeof pg.constraint==="string"&&/^[a-zA-Z0-9_]{1,80}$/.test(pg.constraint)?pg.constraint:undefined}); } catch { /* diagnostics must not interfere with state persistence */ }
+        if(globalThis.process?.env.ORBIS_TEST_APPROVED==="yes") { try { console.error("RECONCILIATION_DIAGNOSTIC",JSON.stringify({runId:id,stage,code,exceptionName:e instanceof Error?e.name:"unknown",safeMessage,attempts:run?.attempts,workerOwner:globalThis.process.pid,leaseState:run?"claimed":"unclaimed"})); } catch { /* test diagnostics are best effort */ } }
         if (run) await scoped(d, async(c,p)=>{
           await c.query("UPDATE reconciliation_runs SET status='failed',finished_at=now(),lease_until=NULL,failure_code=$2 WHERE id=$1 AND status='running'",[id,code]);
           await c.query("INSERT INTO audit_logs(workspace_id,actor,action,target_type,target_id,metadata,outcome) VALUES($1,$2,'reconciliation_failed','run',$3,jsonb_build_object('code',$4::text),'failed')",[p.workspace,run!.actor,id,code]);

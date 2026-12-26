@@ -2,6 +2,7 @@ import Fastify, { type FastifyRequest } from "fastify";
 import cookie from "@fastify/cookie";
 import { importRoutes } from "./modules/imports/routes.js";
 import { reconciliationRoutes } from "./modules/reconciliation/routes.js";
+import { financialRoutes } from "./modules/financial/routes.js";
 import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import limit from "@fastify/rate-limit";
@@ -71,6 +72,7 @@ export function createApp(
   const app = Fastify({
     logger: { level: cfg.level, redact: redactLog() },
     logController: new Fastify.LogController({ disableRequestLogging: true }),
+    trustProxy: cfg.mode === 'production' ? '127.0.0.1' : false,
     requestIdHeader: false,
     genReqId: () => randomUUID(),
     bodyLimit: 8192,
@@ -128,6 +130,7 @@ export function createApp(
       method: req.method,
       route: req.routeOptions.url,
       status: res.statusCode,
+      durationMs: Math.round(res.elapsedTime),
     });
   });
   app.setNotFoundHandler(async () => {
@@ -182,6 +185,10 @@ export function createApp(
     if (db.pool)
       api.register(reconciliationRoutes(db.pool, auth, cfg.secret, name), {
         prefix: "/api/v1/reconciliation",
+      });
+    if (db.pool)
+      api.register(financialRoutes(db.pool, auth, cfg.secret, name), {
+        prefix: "/api/v1",
       });
     for (const path of ["health", "ready"]) {
       api.get(
@@ -282,6 +289,7 @@ export function createApp(
             workspaceId: uuid,
             role: str,
             permissions: { type: "array", items: str },
+            motion: { ...str, default: "system" },
             csrfToken: str,
             workspaces: choices,
           }),

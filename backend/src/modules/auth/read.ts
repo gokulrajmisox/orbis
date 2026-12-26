@@ -6,6 +6,7 @@ export function readSql(
   preferences: boolean,
   refresh = false,
   projection = "",
+  profile = false,
 ) {
   // A due read starts a new statement and rechecks identity under an
   // exclusive lock. Concurrent refreshes see the winner's new last_seen.
@@ -22,14 +23,14 @@ export function readSql(
     : "";
   return `
     WITH read_identity AS MATERIALIZED (
-      SELECT i.sid, i.uid, i.member, i.workspace, i.role_name,
+      SELECT ${profile ? "clock_timestamp() AS identity_at," : ""} i.sid, i.uid, i.member, i.workspace, i.role_name,
              i.email, i.display_name, i.choices,
              set_config('orbis.workspace', i.workspace::text, true),
              set_config('orbis.member', i.member::text, true),
              set_config('orbis.digest', encode($1::bytea,'hex'), true)
       FROM session_identity($1::bytea) i
     ), locked AS MATERIALIZED (
-      SELECT i.sid, i.uid, i.member, i.workspace, i.role_name, i.email,
+      SELECT ${profile ? "i.identity_at, clock_timestamp() AS locked_at," : ""} i.sid, i.uid, i.member, i.workspace, i.role_name, i.email,
              i.display_name, i.choices, s.last_seen, s.expires_at, s.revoked_at
       FROM read_identity i
       CROSS JOIN LATERAL (
@@ -43,7 +44,7 @@ export function readSql(
       WHERE revoked_at IS NULL AND expires_at > clock_timestamp()
         AND last_seen > clock_timestamp() - interval '30 minutes'
     )${touch}
-    SELECT l.uid, l.workspace, l.role_name, l.email, l.display_name, l.choices,
+    SELECT ${profile ? "extract(epoch FROM l.identity_at - statement_timestamp())*1000 AS identity_ms, extract(epoch FROM l.locked_at - l.identity_at)*1000 AS lock_ms," : ""} l.uid, l.workspace, l.role_name, l.email, l.display_name, l.choices,
            (l.last_seen >= now() - interval '1 minute'
             ${refresh ? "OR EXISTS (SELECT FROM touched WHERE id = l.sid)" : ""}) AS recent
            ${

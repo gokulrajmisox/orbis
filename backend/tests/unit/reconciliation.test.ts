@@ -106,7 +106,7 @@ it("keeps amount-only, duplicate and competing candidates in review", () => {
       [inv("i", "INV-1")],
       [tx("t", "INV-1", 2500000n, { posted: "2027-02-01" })],
     )[0]!.status,
-  ).toBe("amount_mismatch");
+  ).toBe("manual_review");
 });
 it("requires stated coverage and overdue invoices for missing payment", () => {
   expect(run([inv("i", "INV-1")], [], false)[0]).toMatchObject({

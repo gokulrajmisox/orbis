@@ -218,8 +218,9 @@ export function reconcile(input: {
     const days = isoDays(tx.posted, invoice.due),
       delta = tx.amount - invoice.amount;
     const compatible = days >= -windowDays && days <= windowDays;
-    const status: Outcome =
-      delta === 0n && compatible ? "matched" : "amount_mismatch";
+    const status: Outcome = delta !== 0n
+      ? "amount_mismatch"
+      : compatible ? "matched" : "manual_review";
     results.push({
       invoiceId: invoice.id,
       transactionId: tx.id,
@@ -229,10 +230,11 @@ export function reconcile(input: {
       dateDelta: days,
       evidence: {
         rule: "exact-v1.1",
-        reason:
-          status === "matched"
-            ? "UNIQUE_REFERENCE_EXACT_AMOUNT_DATE"
-            : "REFERENCE_AMOUNT_OR_DATE_REQUIRES_REVIEW",
+        reason: status === "matched"
+          ? "UNIQUE_REFERENCE_EXACT_AMOUNT_DATE"
+          : delta === 0n
+            ? "DATE_OUTSIDE_MATCH_WINDOW"
+            : "REFERENCE_AMOUNT_MISMATCH",
         reference: tx.invoiceReference ?? null,
         vendorVerified: invoice.vendorId !== null && invoice.vendorId === tx.vendorId,
         currency: invoice.currency,
