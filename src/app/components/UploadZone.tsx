@@ -2,8 +2,41 @@ import { useRef, useState } from 'react'
 import { CloudUpload, FileSpreadsheet, Download } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import type { Account, Receipt } from '../../services/imports'
-import invoiceExample from '../../../tests/fixtures/valid-invoices.csv?raw'
-import bankExample from '../../../tests/fixtures/valid-bank-statement.csv?raw'
+import { Link } from 'react-router-dom'
+
+const invoices = 'Invoice Number,Vendor Code,Issue Date,Due Date,Amount,Currency\r\n'
+const bank = 'Reference,Date,Description,Debit,Credit,Currency,Invoice Reference,Vendor Code\r\n'
+
+// Suggest only when every row has an unambiguous ISO posting date.
+// Complex or malformed CSV remains available for authoritative server validation.
+function suggest(text: string) {
+  const lines = text.trim().split(/\r?\n/)
+  if (lines.length < 2 || lines.length > 10001) return
+  const cells = (line: string) =>
+    line.match(/(?:^|,)(?:"(?:[^"]|"")*"|[^",]*)(?=,|$)/g)?.map((v) => v.replace(/^,/, '').replace(/^"|"$/g, '').trim())
+  const header = cells(lines.shift()!)
+  if (!header) return
+  const dates = header.filter((x) => /^(date|transaction date|posted|posting date)$/i.test(x))
+  if (dates.length !== 1) return
+  const index = header.indexOf(dates[0])
+  let from = '9999-12-31',
+    to = ''
+  for (const line of lines) {
+    const row = cells(line),
+      d = row?.[index]
+    if (
+      !d ||
+      row?.length !== header.length ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(d) ||
+      !Number.isFinite(Date.parse(d)) ||
+      new Date(d).toISOString().slice(0, 10) !== d
+    )
+      return
+    if (d < from) from = d
+    if (d > to) to = d
+  }
+  return { from, to }
+}
 
 export function UploadZone({
   accounts,
@@ -20,6 +53,8 @@ export function UploadZone({
   const [drag, setDrag] = useState(false)
   const [kind, setKind] = useState<Receipt['kind']>('invoices')
   const statement = kind === 'statement'
+  const [range, setRange] = useState<{ from: string; to: string }>()
+  const generation = useRef(0)
   function select(files: FileList | null) {
     const next = files?.[0]
     if (!next) return
@@ -31,6 +66,17 @@ export function UploadZone({
           : !next.size || next.size > 10485760
             ? 'Choose a non-empty file up to 10 MiB.'
             : ''
+    const n = ++generation.current
+    setRange(undefined)
+    if (!msg && statement)
+      void next
+        .text()
+        .then((text) => {
+          if (n === generation.current) setRange(suggest(text))
+        })
+        .catch(() => {
+          if (n === generation.current) setError('Could not read the file. Select it again.')
+        })
     setError(msg)
     setFile(msg ? undefined : next)
   }
@@ -61,6 +107,8 @@ export function UploadZone({
               aria-pressed={kind === k}
               className="focus-ring flex-1 rounded-md px-2 py-2 aria-pressed:bg-white aria-pressed:shadow-sm"
               onClick={() => {
+                generation.current++
+                setRange(undefined)
                 setKind(k)
                 setFile(undefined)
                 setError('')
@@ -84,6 +132,19 @@ export function UploadZone({
               </select>
             </label>
             {!accounts.length && <p role="alert">Ask an administrator to add a workspace bank account.</p>}
+            <p>Use the period printed on the statement. The first and last transactions may cover fewer days.</p>
+            {range && (
+              <Button
+                type="button"
+                onClick={(e) => {
+                  const form = e.currentTarget.form!
+                  for (const key of ['from', 'to'] as const)
+                    (form.elements.namedItem(key) as HTMLInputElement).value = range[key]
+                }}
+              >
+                Use transaction dates {range.from} to {range.to}
+              </Button>
+            )}
             <div className="grid gap-2 sm:grid-cols-2">
               <label>
                 Coverage from
@@ -146,13 +207,20 @@ export function UploadZone({
         </p>
         <a
           className="focus-ring inline-flex items-center gap-2 text-accent underline"
-          download={kind + '-sample.csv'}
-          href={'data:text/csv;charset=utf-8,' + encodeURIComponent(statement ? bankExample : invoiceExample)}
+          download={kind + '-template.csv'}
+          href={'data:text/csv;charset=utf-8,' + encodeURIComponent(statement ? bank : invoices)}
         >
           <Download size={15} />
-          Download {statement ? 'statement' : 'invoice'} sample
+          Download {statement ? 'statement' : 'invoice'} template
         </a>
-        {statement && <small>Sample period · 1–31 January 2027</small>}
+        <small>
+          {statement
+            ? 'Required: reference, date, description, debit or credit, currency. Include invoice reference and vendor code for matching.'
+            : 'Required: invoice number, vendor code or exact name, issue date, due date, amount and currency.'}
+        </small>
+        <Link className="focus-ring text-accent underline" to="/app/settings">
+          Check vendors and bank accounts
+        </Link>
       </fieldset>
     </form>
   )

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { createContext, useContext, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { usePrefs } from '../state/prefs'
 
 /* ── media queries ──────────────────────────────────────────── */
@@ -25,81 +25,56 @@ export const prefersReducedMotionNow = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('reduce-motion')
 
 /* ── async resource ─────────────────────────────────────────── */
-export function useResource<T>(load: () => Promise<T>) {
-  const [state, setState] = useState<{ data?: T; loading: boolean; error?: string }>({ loading: true })
-  const loadRef = useRef(load)
-  loadRef.current = load
-  const run = useCallback(() => {
-    let alive = true
-    setState((s) => ({ ...s, loading: true, error: undefined }))
-    loadRef
-      .current()
-      .then((data) => alive && setState({ data, loading: false }))
-      .catch((e: unknown) => alive && setState({ loading: false, error: e instanceof Error ? e.message : 'Something went wrong' }))
-    return () => {
-      alive = false
+// Each authenticated shell owns its in-flight reads. Never retain settled responses.
+export type PendingReads = Map<string, { promise: Promise<unknown>; controller: AbortController; users: number }>
+export const ReadScope = createContext<PendingReads | null>(null)
+
+/** Abort superseded reads so stale filters/workspaces cannot paint over the current view. */
+export function useApiResource<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
+  const [state, setState] = useState<{ generation?: object; data?: T; loading: boolean; error?: string }>({ loading: true })
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => setAttempt((n) => n + 1), [])
+  const pending = useContext(ReadScope)
+  const requestKey = JSON.stringify([key, attempt])
+  const generation = useMemo(() => ({requestKey}), [requestKey])
+  useEffect(() => {
+    let live = true
+    const controller = new AbortController()
+    const entry = pending?.get(requestKey) ?? {
+      controller, users: 0, promise: load(controller.signal)
     }
-  }, [])
-  useEffect(() => run(), [run])
-  return { ...state, reload: run }
+    entry.users++
+    pending?.set(requestKey, entry)
+    const forget = () => {
+      if (pending?.get(requestKey) === entry) pending.delete(requestKey)
+    }
+    void entry.promise.then(
+      data => {
+        forget()
+        if (!live) return
+        const start = performance.now()
+        setState({generation, data:data as T, loading:false})
+        if (data) requestAnimationFrame(() => {
+          if (live) performance.measure('orbis:render:' + key.split(':')[0], {start})
+        })
+      },
+      (error: unknown) => {
+        forget()
+        if (live) setState({generation, loading:false, error:error instanceof Error ? error.message : 'Could not load this view.'})
+      },
+    )
+    return () => {
+      live = false
+      entry.users--
+      queueMicrotask(() => { if (!entry.users) { forget(); entry.controller.abort() } })
+    }
+  }, [key, requestKey, generation, load, pending])
+  const current = state.generation === generation ? state : undefined
+  return { data: current?.data, error: current?.error, loading: current?.loading ?? true, reload }
 }
 
 /* ── table: search, filter, sort, paginate ──────────────────── */
 export type SortDir = 'asc' | 'desc'
-export interface TableOptions<T> {
-  rows: T[]
-  search: string
-  searchFields: (row: T) => string
-  filter?: (row: T) => boolean
-  /** Serialisable representation of the filter state (memo + page reset key). */
-  filterKey?: string
-  sorters: Record<string, (row: T) => string | number>
-  initialSort: { key: string; dir: SortDir }
-  pageSize?: number
-}
-
-export function useTable<T>({ rows, search, searchFields, filter, filterKey = '', sorters, initialSort, pageSize = 12 }: TableOptions<T>) {
-  const [sort, setSort] = useState(initialSort)
-  const [page, setPage] = useState(1)
-  const q = search.trim().toLowerCase()
-
-  const filtered = useMemo(() => {
-    let out = filter ? rows.filter(filter) : rows
-    if (q) out = out.filter((r) => searchFields(r).toLowerCase().includes(q))
-    const get = sorters[sort.key]
-    if (get) {
-      out = [...out].sort((a, b) => {
-        const va = get(a)
-        const vb = get(b)
-        const c = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb))
-        return sort.dir === 'asc' ? c : -c
-      })
-    }
-    return out
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows, q, filterKey, sort])
-
-  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize))
-  const safePage = Math.min(page, pageCount)
-  useEffect(() => setPage(1), [q, filterKey])
-
-  const toggleSort = (key: string) =>
-    setSort((s) => (s.key === key ? { key, dir: s.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'desc' }))
-
-  return {
-    rows: filtered.slice((safePage - 1) * pageSize, safePage * pageSize),
-    all: filtered,
-    total: filtered.length,
-    page: safePage,
-    pageCount,
-    pageSize,
-    setPage,
-    sort,
-    toggleSort,
-  }
-}
-
-/* ── misc ───────────────────────────────────────────────────── */
 export function useDebounced<T>(value: T, ms = 160) {
   const [v, setV] = useState(value)
   useEffect(() => {

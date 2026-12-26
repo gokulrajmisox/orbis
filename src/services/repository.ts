@@ -1,11 +1,4 @@
-/**
- * Data-access layer.
- *
- * The UI only talks to these functions. Today they resolve local
- * sample data after a short artificial delay (so loading states are
- * visible); a future integration replaces the bodies with fetch calls
- * returning the same types. No network requests are made.
- */
+/** Live financial reads and reconciliation. Legacy sample APIs serve preview pages only. */
 import type { ActivityPoint, ExceptionItem, Invoice, NotificationItem, ReconResult, ReconRun, Transaction } from '../data/types'
 import { exceptions, invoices, notifications, reconResults, runs, transactions } from '../data/mock/dataset'
 import { trend, weeklyActivity } from '../data/mock/analytics'
@@ -26,6 +19,8 @@ export interface OverviewMetrics {
   outstanding: number
   trends: { invoices: number; reconciled: number; unmatched: number; discrepancies: number; duplicates: number }
 }
+
+export * from './financial'
 
 export function computeOverview(): OverviewMetrics {
   const settled = reconResults.filter((r) => r.status !== 'unmatched')

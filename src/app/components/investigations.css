@@ -1,0 +1,55 @@
+.case-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+.case-fields label,
+.case-action label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.75rem;
+  color: var(--color-ink-2);
+}
+.case-fields :is(input, select),
+.case-action :is(textarea, select) {
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--color-line-2);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  padding: 0.45rem 0.55rem;
+  border-radius: 7px;
+  font-size: 0.84rem;
+}
+.case-fields :is(input, select) {
+  height: 2.3rem;
+}
+.case-fields :focus-visible,
+.case-action :focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body:has(.run-report) :is(header:not(main header), .no-print, nav, .skip-report, main > div > .report-controls) {
+    display: none !important;
+  }
+  body:has(.run-report) .workspace-stripes {
+    background: white !important;
+  }
+  .run-report,
+  .run-report * {
+    color: black !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  .run-report section {
+    break-inside: avoid;
+  }
+}
+
+[data-motion="reduced"] * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

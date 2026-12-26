@@ -1,4 +1,5 @@
-import type { ExceptionState, ExceptionType, InvoiceStatus, ReconStatus, Severity } from '../../data/types'
+import {invoiceMeta,reconMeta} from './statusLabels'
+import type { ExceptionState, InvoiceStatus, ReconStatus, Severity } from '../../data/types'
 import { cn } from '../../lib/format'
 
 type Tone = 'ok' | 'warn' | 'bad' | 'dup' | 'slate' | 'accent' | 'neutral'
@@ -29,30 +30,13 @@ export function Pill({ tone, children, className }: { tone: Tone; children: Reac
   )
 }
 
-export const reconMeta: Record<ReconStatus, { label: string; tone: Tone }> = {
-  matched: { label: 'Matched', tone: 'ok' },
-  amount_mismatch: { label: 'Amount mismatch', tone: 'warn' },
-  missing_payment: { label: 'Missing payment', tone: 'bad' },
-  duplicate: { label: 'Duplicate', tone: 'dup' },
-  unmatched: { label: 'Unmatched', tone: 'slate' },
-  pending: { label: 'Awaiting payment', tone: 'neutral' },
-}
+
 export const ReconPill = ({ status }: { status: ReconStatus }) => <Pill tone={reconMeta[status].tone}>{reconMeta[status].label}</Pill>
 
-export const invoiceMeta: Record<InvoiceStatus, { label: string; tone: Tone }> = {
-  paid: { label: 'Paid', tone: 'ok' },
-  open: { label: 'Open', tone: 'accent' },
-  overdue: { label: 'Overdue', tone: 'bad' },
-  disputed: { label: 'Disputed', tone: 'warn' },
-}
+
 export const InvoicePill = ({ status }: { status: InvoiceStatus }) => <Pill tone={invoiceMeta[status].tone}>{invoiceMeta[status].label}</Pill>
 
-export const exceptionMeta: Record<ExceptionType, { label: string; short: string; tone: Tone }> = {
-  duplicate_invoice: { label: 'Duplicate invoice', short: 'Duplicate', tone: 'dup' },
-  missing_payment: { label: 'Missing payment', short: 'Missing', tone: 'bad' },
-  amount_mismatch: { label: 'Amount mismatch', short: 'Mismatch', tone: 'warn' },
-  unmatched_transaction: { label: 'Unmatched transaction', short: 'Unmatched', tone: 'slate' },
-}
+
 
 export function SeverityMark({ severity, withLabel = true }: { severity: Severity; withLabel?: boolean }) {
   const bars = severity === 'high' ? 3 : severity === 'medium' ? 2 : 1

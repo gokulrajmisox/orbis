@@ -62,9 +62,9 @@ export function TransactionDrawer({ transaction, onClose }: { transaction?: Tran
 
           <Facts
             items={[
-              ['Value date', <span className="tnum">{date(transaction.date)}</span>],
+              ['Value date', <span key="Value date" className="tnum">{date(transaction.date)}</span>],
               ['Account', transaction.account],
-              ['Direction', <span className="capitalize">{transaction.direction}</span>],
+              ['Direction', <span key="Direction" className="capitalize">{transaction.direction}</span>],
               ['Currency', transaction.currency],
             ]}
           />

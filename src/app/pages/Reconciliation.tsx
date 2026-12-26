@@ -1,15 +1,20 @@
 ﻿import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, RefreshCw } from 'lucide-react'
 import { Button } from '../../components/ui/Button'
 import { PageHeader } from '../components/PageHeader'
 import { UploadZone } from '../components/UploadZone'
 import { ReconciliationPanel } from '../components/ReconciliationPanel'
 import { api, RequestError, type Receipt, type Identity, type HistoryPage, type Issue } from '../../services/imports'
+import { formatPaise } from '../../lib/financial'
 import './imports.css'
+import '../components/investigations.css'
 
 export default function Reconciliation() {
+  const navigate = useNavigate()
+  const { state } = useLocation()
   const [user, setUser] = useState<Identity>()
+  const [destination, setDestination] = useState<Identity['workspaces'][number]>()
   const [history, setHistory] = useState<HistoryPage>()
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Receipt>()
@@ -57,6 +62,7 @@ export default function Reconciliation() {
     if (me.permissions.includes('write')) await load()
   }
   useEffect(() => {
+    window.addEventListener('orbis:expired', clear)
     void run('Checking session', async () => {
       try {
         await connect()
@@ -64,6 +70,7 @@ export default function Reconciliation() {
         if (!(e instanceof RequestError && e.status === 401)) throw e
       }
     })
+    return () => window.removeEventListener('orbis:expired', clear)
   }, [])
   function open(id: string, n = 1) {
     void run('Loading preview', async () => {
@@ -106,48 +113,91 @@ export default function Reconciliation() {
     }
   }, [selected])
   function save(url: string, method: string, body: object, label: string) {
-    void run(label, async () => {
-      const data = await api<Receipt>(url, method, body, user?.csrfToken)
-      setIssuePage(1)
-      if (data.status === 'expired') {
-        setSelected(undefined)
-        setNotice('Draft discarded.')
-      } else {
-        setSelected(data)
-        if (data.duplicate) setNotice('This file already exists. Opened the previous import.')
-        else if (data.status === 'confirmed') setNotice('Import confirmed. ' + data.rows + ' records saved.')
-        else if (data.status === 'processing')
-          setNotice('Saving records in the background. Reopen from history to check progress.')
-        else if (data.errors) setNotice('Review the highlighted issues before continuing.')
-        else setNotice('Preview updated. Review before confirming.')
-      }
-      if (method === 'POST' && url.includes('?')) setReset((x) => x + 1)
-      setHistory(
-        (h) =>
-          h && {
-            ...h,
-            more: h.more || (h.items.length === 50 && !h.items.some((x) => x.id === data.id)),
-            items: [...(data.status === 'expired' ? [] : [data]), ...h.items.filter((x) => x.id !== data.id)].slice(
-              0,
-              50,
-            ),
-          },
-      )
-    })
+    void run(
+      label,
+      async () => {
+        const data = await api<Receipt>(url, method, body, user?.csrfToken)
+        setIssuePage(1)
+        if (data.status === 'expired') {
+          setSelected(undefined)
+          setNotice('Draft discarded.')
+        } else {
+          setSelected(data)
+          if (data.duplicate) setNotice('This file already exists. Opened the previous import.')
+          else if (data.status === 'confirmed') setNotice('Import confirmed. ' + data.rows + ' records saved.')
+          else if (data.status === 'processing')
+            setNotice('Saving records in the background. Reopen from history to check progress.')
+          else if (data.errors) setNotice('Review the highlighted issues before continuing.')
+          else setNotice('Preview updated. Review before confirming.')
+        }
+        if (method === 'POST' && url.includes('?')) setReset((x) => x + 1)
+        setHistory(
+          (h) =>
+            h && {
+              ...h,
+              more: h.more || (h.items.length === 50 && !h.items.some((x) => x.id === data.id)),
+              items: [...(data.status === 'expired' ? [] : [data]), ...h.items.filter((x) => x.id !== data.id)].slice(
+                0,
+                50,
+              ),
+            },
+        )
+      },
+      false,
+    )
   }
   const locked = !!busy
   return (
-    <div className="imports mx-auto max-w-[1260px] px-4 pb-16 pt-5 sm:px-8">
+    <div data-motion={user?.motion} className="imports mx-auto max-w-[1260px] px-4 pb-16 pt-5 sm:px-8">
       <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
         <Link to="/app" className="focus-ring inline-flex items-center gap-2">
           <ArrowLeft size={15} />
-          Demo workspace
+          Workspace overview
         </Link>
         {user && (
           <div className="flex flex-wrap items-center gap-3">
             <span>
               {user.workspaces.find((w) => w.id === user.workspaceId)?.name} · {user.name}
             </span>
+            {user.workspaces.length > 1 && (
+              <form
+                className="flex flex-wrap items-center gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  const nextId = new FormData(event.currentTarget).get('destination')
+                  const next = user.workspaces.find((item) => item.id === nextId)
+                  if (!next || next.id === user.workspaceId) return
+                  void run('Changing workspace', async () => {
+                    await api('auth/logout', 'POST', undefined, user.csrfToken)
+                    clear()
+                    setDestination(next)
+                  })
+                }}
+              >
+                <select
+                  name="destination"
+                  aria-label="Choose workspace"
+                  className="max-w-48"
+                  required
+                  defaultValue=""
+                  disabled={locked}
+                >
+                  <option value="" disabled>
+                    Choose workspace
+                  </option>
+                  {user.workspaces
+                    .filter((item) => item.id !== user.workspaceId)
+                    .map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                </select>
+                <Button type="submit" disabled={locked}>
+                  Switch and sign in
+                </Button>
+              </form>
+            )}
             <Button
               disabled={locked}
               onClick={() =>
@@ -167,7 +217,7 @@ export default function Reconciliation() {
         section="Reconciliation"
         title="Financial"
         accent="imports"
-        subtitle="Import financial records, reconcile confirmed files, and review persisted evidence."
+        subtitle="Import financial records, reconcile confirmed files, and review matching evidence."
       />
       <div className="sticky top-1 z-10 my-3 min-h-7" role="status" aria-live="polite">
         {busy ? (
@@ -199,14 +249,30 @@ export default function Reconciliation() {
               void run(
                 'Signing in',
                 async () => {
-                  await api('auth/login', 'POST', { email: form.get('email'), password: form.get('password') })
-                  await connect()
+                  await api('auth/login', 'POST', {
+                    email: form.get('email'),
+                    password: form.get('password'),
+                    workspaceId: destination?.id,
+                  })
+                  setDestination(undefined)
+                  const target = state?.returnTo
+                  if (
+                    typeof target === 'string' &&
+                    /^\/app(?:\/(?:invoices|transactions|reports|settings|exceptions))?(?:\?|$)/.test(target)
+                  )
+                    navigate(target, { replace: true })
+                  else await connect()
                 },
                 false,
               )
             }}
           >
-            <h2 className="text-xl font-semibold">Sign in to import files</h2>
+            <h2 className="text-xl font-semibold">Sign in to {destination?.name ?? 'your workspace'}</h2>
+            {destination && (
+              <button type="button" className="focus-ring text-accent" onClick={() => setDestination(undefined)}>
+                Use default workspace
+              </button>
+            )}
             <label>
               Work email
               <input type="email" name="email" autoComplete="username" required />
@@ -331,7 +397,7 @@ function Review({
   const preview = item.preview
   const [mapping, setMapping] = useState(preview?.mapping ?? {})
   const [ack, setAck] = useState(false)
-  const [complete, setComplete] = useState(false)
+  const [complete, setComplete] = useState<boolean>()
   const [discard, setDiscard] = useState(false)
   const [dirty, setDirty] = useState(false)
   const panel = useRef<HTMLElement>(null)
@@ -455,7 +521,7 @@ function Review({
                     {preview.headers.map((h, i) => (
                       <th key={i}>{h}</th>
                     ))}
-                    <th>Paise</th>
+                    <th>Amount (INR)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -466,7 +532,8 @@ function Review({
                         <td key={j}>{v}</td>
                       ))}
                       <td>
-                        {preview.normalized[i]?.direction} {preview.normalized[i]?.amount || '—'}
+                        {preview.normalized[i]?.direction}{' '}
+                        {preview.normalized[i]?.amount ? formatPaise(preview.normalized[i].amount) : '—'}
                       </td>
                     </tr>
                   ))}
@@ -490,14 +557,29 @@ function Review({
             <>
               {statement && (
                 <label>
-                  <input type="checkbox" checked={complete} onChange={(e) => setComplete(e.target.checked)} /> I attest
-                  this statement covers all payments for the declared period without gaps (optional).
+                  Statement coverage
+                  <select
+                    required
+                    value={complete === undefined ? '' : String(complete)}
+                    onChange={(e) => setComplete(e.target.value === '' ? undefined : e.target.value === 'true')}
+                  >
+                    <option value="">Choose coverage</option>
+                    <option value="false">Partial or uncertain</option>
+                    <option value="true">I confirm all payments for the full period are included</option>
+                  </select>
+                  Missing payments require confirmed complete coverage.
                 </label>
               )}
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant="primary"
-                  disabled={busy || dirty || item.status !== 'ready' || (!!preview.warningCount && !ack)}
+                  disabled={
+                    busy ||
+                    dirty ||
+                    (statement && complete === undefined) ||
+                    item.status !== 'ready' ||
+                    (!!preview.warningCount && !ack)
+                  }
                   onClick={() =>
                     save(
                       path + '/confirm',

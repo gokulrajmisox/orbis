@@ -25,8 +25,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   useEffect(() => {
     if (open) {
-      setQ('')
-      setActive(0)
+
       const prev = document.activeElement as HTMLElement | null
       setTimeout(() => input.current?.focus(), 20)
       return () => prev?.focus?.()
@@ -59,7 +58,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     return [...pages, ...inv, ...tx, ...ex]
   }, [q])
 
-  useEffect(() => setActive(0), [q])
+
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [active])
@@ -86,7 +85,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     } else if (e.key === 'Tab') e.preventDefault()
   }
 
-  let lastGroup = ''
+
   return createPortal(
     <AnimatePresence>
       {open && (
@@ -108,7 +107,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
               <input
                 ref={input}
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={(e) => {setActive(0);setQ(e.target.value)}}
                 placeholder="Search invoices, transactions, vendors, pages…"
                 className="h-[52px] w-full bg-transparent text-[14.5px] outline-none placeholder:text-ink-3"
                 role="combobox"
@@ -121,8 +120,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
             <ul ref={listRef} id="cmdk-list" role="listbox" className="app-scroll max-h-[min(420px,60vh)] overflow-y-auto p-2">
               {results.length === 0 && <li className="px-3 py-10 text-center text-[13px] text-ink-3">No results for “{q}”. Try a vendor name or invoice number.</li>}
               {results.map((r, i) => {
-                const header = r.group !== lastGroup
-                lastGroup = r.group
+                const header = r.group !== results[i-1]?.group
                 const Icon = r.icon
                 return (
                   <li key={r.group + r.id} role="presentation">
