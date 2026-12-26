@@ -33,9 +33,13 @@
     "vitest": "4.1.12"
   },
   "scripts": {
+    "check:deployment": "node dist/scripts/deployment-check.js",
     "demo": "tsx scripts/demo.ts",
+    "test:frontend": "node --test scripts/ledger-browser.mjs",
     "test:browser": "tsx scripts/import-browser.ts",
     "bench:imports": "tsx scripts/import-bench.ts",
+    "bench:financial-reads": "tsx scripts/financial-read-bench.ts",
+    "bench:financial-rtt": "tsx scripts/financial-rtt-bench.ts",
     "generate": "prisma generate",
     "build": "tsc",
     "dev": "tsx src/server.ts",

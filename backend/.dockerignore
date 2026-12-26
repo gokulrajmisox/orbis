@@ -1,0 +1,11 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!tsconfig.json
+!prisma.config.ts
+!prisma/
+!prisma/schema.prisma
+!src/
+!src/**
+src/generated/**
